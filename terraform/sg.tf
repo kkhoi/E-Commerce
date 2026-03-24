@@ -22,14 +22,6 @@ resource "aws_security_group" "eks_node_sg" {
   description = "Security group for EKS worker nodes"
 
   ingress {
-    description = "SSH access"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.ssh_cidr]
-  }
-
-  ingress {
     description = "Allow all traffic within VPC"
     from_port   = 0
     to_port     = 0

@@ -51,14 +51,3 @@ variable "node_min_size" {
   type        = number
   default     = 2
 }
-
-variable "ec2_ssh_key" {
-  description = "Name of the EC2 key pair for SSH access to worker nodes"
-  type        = string
-  default     = "ec2-test"
-}
-
-variable "ssh_cidr" {
-  description = "CIDR block allowed for SSH access to worker nodes"
-  type        = string
-}

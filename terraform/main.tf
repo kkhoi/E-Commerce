@@ -89,11 +89,6 @@ resource "aws_eks_node_group" "eks_node_group" {
 
   instance_types = var.instance_types
 
-  remote_access {
-    ec2_ssh_key               = var.ec2_ssh_key
-    source_security_group_ids = [aws_security_group.eks_node_sg.id]
-  }
-
   depends_on = [
     aws_iam_role_policy_attachment.eks_node_group_role_policy,
     aws_iam_role_policy_attachment.eks_node_group_cni_policy,

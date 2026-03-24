@@ -11,6 +11,3 @@ instance_types  = ["t2.large"]
 node_desired_size = 3
 node_max_size     = 3
 node_min_size     = 2
-
-ec2_ssh_key = "ec2"
-ssh_cidr    = "YOUR_IP/32"  # e.g. "203.0.113.10/32"
