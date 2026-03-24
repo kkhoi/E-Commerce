@@ -31,7 +31,7 @@ variable "node_group_name" {
 variable "instance_types" {
   description = "EC2 instance types for the node group"
   type        = list(string)
-  default     = ["t2.large"]
+  default     = ["t2.medium"]
 }
 
 variable "node_desired_size" {
