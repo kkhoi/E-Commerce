@@ -1,0 +1,16 @@
+# Copy this file to terraform.tfvars and fill in the values
+# cp terraform.tfvars.example terraform.tfvars
+
+region          = "ap-southeast-1"
+vpc_cidr        = "10.0.0.0/16"
+subnet_count    = 2
+cluster_name    = "shoppingapp"
+node_group_name = "shoppingapp-node-group"
+instance_types  = ["t2.large"]
+
+node_desired_size = 3
+node_max_size     = 3
+node_min_size     = 2
+
+ec2_ssh_key = "ec2"
+ssh_cidr    = "YOUR_IP/32"  # e.g. "203.0.113.10/32"

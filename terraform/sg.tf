@@ -1,8 +1,10 @@
-#cluster
+# cluster
 resource "aws_security_group" "eks_cluster_sg" {
-  vpc_id = aws_vpc.eks_vpc.id
+  vpc_id      = aws_vpc.eks_vpc.id
+  description = "Security group for EKS control plane"
 
   egress {
+    description = "Allow all outbound traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -10,23 +12,25 @@ resource "aws_security_group" "eks_cluster_sg" {
   }
 
   tags = {
-    Name = "eks-cluster-sg-shoppingapp"
+    Name = "eks-cluster-sg-${var.cluster_name}"
   }
 }
-#node
+
+# node
 resource "aws_security_group" "eks_node_sg" {
-  vpc_id = aws_vpc.eks_vpc.id
-  
+  vpc_id      = aws_vpc.eks_vpc.id
+  description = "Security group for EKS worker nodes"
+
   ingress {
-    description = "SSH from my IP"
+    description = "SSH access"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["116.109.20.25/32"]
+    cidr_blocks = [var.ssh_cidr]
   }
 
   ingress {
-    description = "Allow traffic from within VPC"
+    description = "Allow all traffic within VPC"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -34,6 +38,7 @@ resource "aws_security_group" "eks_node_sg" {
   }
 
   egress {
+    description = "Allow all outbound traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -41,6 +46,6 @@ resource "aws_security_group" "eks_node_sg" {
   }
 
   tags = {
-    Name = "eks-node-sg-shoppingapp"
+    Name = "eks-node-sg-${var.cluster_name}"
   }
 }
