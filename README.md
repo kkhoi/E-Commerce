@@ -19,11 +19,30 @@ Provision EKS Cluster using Terraform:
 ```bash
 cd terraform
 
-terraform init
+cp terraform.tfvars.example terraform.tfvars
+
+cp backend.hcl.example backend.hcl
+
+# Edit terraform.tfvars (region, ssh cidr, node size, key pair...)
+
+# Edit backend.hcl (bucket, key, region, dynamodb_table)
+
+# Create S3 bucket for remote state (replace bucket name and region)
+aws s3api create-bucket --bucket shoppingapp-terraform-state --region ap-southeast-1 --create-bucket-configuration LocationConstraint=ap-southeast-1
+
+# Enable versioning for state recovery
+aws s3api put-bucket-versioning --bucket shoppingapp-terraform-state --versioning-configuration Status=Enabled
+
+# Create DynamoDB table for state locking
+aws dynamodb create-table --table-name shoppingapp-terraform-lock --attribute-definitions AttributeName=LockID,AttributeType=S --key-schema AttributeName=LockID,KeyType=HASH --billing-mode PAY_PER_REQUEST --region ap-southeast-1
+
+terraform init -backend-config=backend.hcl -migrate-state
+
+terraform plan
 
 terraform apply
 
-aws eks --region <region> update-kubeconfig --name <eks_cluster.id>
+aws eks --region <region> update-kubeconfig --name <cluster_name>
 ```
 
 create namespace, service account, role & assign role and create a secret for service account
