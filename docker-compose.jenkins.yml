@@ -1,0 +1,16 @@
+services:
+  jenkins:
+    build:
+      context: ./jenkins
+    container_name: shoppingapp-jenkins
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      AWS_DEFAULT_REGION: ap-southeast-1
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+volumes:
+  jenkins_home:

@@ -1,0 +1,129 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        choice(
+            name: 'TF_ACTION',
+            choices: ['apply', 'destroy'],
+            description: 'Terraform action to run'
+        )
+        string(
+            name: 'TF_DIR',
+            defaultValue: 'terraform',
+            description: 'Terraform working directory inside the repository'
+        )
+        string(
+            name: 'TF_VARS_FILE',
+            defaultValue: 'terraform.tfvars',
+            description: 'Terraform variables file inside TF_DIR. Leave empty to skip -var-file.'
+        )
+        booleanParam(
+            name: 'AUTO_APPROVE',
+            defaultValue: false,
+            description: 'Skip the manual confirmation step before apply or destroy'
+        )
+    }
+
+    environment {
+        TF_IN_AUTOMATION = 'true'
+        AWS_DEFAULT_REGION = 'ap-southeast-1'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('AWS Identity Check') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+aws sts get-caller-identity
+'''
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+
+if [ -f backend.hcl ]; then
+  terraform init -input=false -backend-config=backend.hcl
+else
+  terraform init -input=false
+fi
+'''
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+terraform fmt -check
+terraform validate
+'''
+                }
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+
+PLAN_ARGS="-input=false -out=tfplan"
+if [ -n "${TF_VARS_FILE}" ] && [ -f "${TF_VARS_FILE}" ]; then
+  PLAN_ARGS="${PLAN_ARGS} -var-file=${TF_VARS_FILE}"
+fi
+
+if [ "${TF_ACTION}" = "destroy" ]; then
+  terraform plan -destroy ${PLAN_ARGS}
+else
+  terraform plan ${PLAN_ARGS}
+fi
+'''
+                }
+            }
+        }
+
+        stage('Approval') {
+            when {
+                expression { !params.AUTO_APPROVE }
+            }
+            steps {
+                input message: "Run terraform ${params.TF_ACTION} for ${params.TF_DIR}?", ok: 'Continue'
+            }
+        }
+
+        stage('Terraform Apply') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+terraform apply -input=false tfplan
+'''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'terraform/tfplan', allowEmptyArchive: true
+        }
+    }
+}
