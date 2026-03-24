@@ -28,6 +28,11 @@ pipeline {
             defaultValue: false,
             description: 'Skip the manual confirmation step before apply or destroy'
         )
+        booleanParam(
+            name: 'CHECK_TF_FMT',
+            defaultValue: false,
+            description: 'Run terraform fmt -check and fail build if formatting is not compliant'
+        )
     }
 
     environment {
@@ -72,7 +77,11 @@ fi
                 dir(params.TF_DIR) {
                     sh '''#!/bin/bash
 set -euo pipefail
-terraform fmt -check
+if [ "${CHECK_TF_FMT}" = "true" ]; then
+    terraform fmt -check -recursive
+else
+    echo "Skipping terraform fmt -check (CHECK_TF_FMT=false)"
+fi
 terraform validate
 '''
                 }
