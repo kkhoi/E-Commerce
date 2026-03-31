@@ -1,5 +1,7 @@
 pipeline {
-    agent any
+    agent {
+        label 'agent3'
+    }
     stages {
         // stage('Deploy To Kubeadm') {
         //     steps {
