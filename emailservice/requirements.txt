@@ -126,6 +126,8 @@ requests==2.31.0
     #   -r requirements.in
     #   google-api-core
     #   google-cloud-profiler
+setuptools==75.8.0
+    # via -r requirements.in
 rsa==4.9
     # via google-auth
 typing-extensions==4.8.0
@@ -141,6 +143,3 @@ wrapt==1.16.0
     #   opentelemetry-instrumentation-grpc
 zipp==3.17.0
     # via importlib-metadata
-
-# The following packages are considered to be unsafe in a requirements file:
-# setuptools
