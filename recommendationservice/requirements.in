@@ -4,6 +4,7 @@ grpcio-health-checking==1.70.0
 python-json-logger==3.3.0
 requests==2.32.2
 rsa==4.9
+setuptools==75.8.0
 opentelemetry-distro==0.41b0
 opentelemetry-instrumentation-grpc==0.51b0
 opentelemetry-exporter-otlp-proto-grpc==1.30.0
