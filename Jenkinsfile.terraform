@@ -1,5 +1,7 @@
 pipeline {
-    agent3
+    agent {
+        label 'agent3'
+    }
 
     options {
         timestamps()
