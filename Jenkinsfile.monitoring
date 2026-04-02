@@ -30,11 +30,30 @@ pipeline {
                     set -e
                     command -v aws >/dev/null 2>&1 || { echo "aws cli is required"; exit 1; }
                     command -v kubectl >/dev/null 2>&1 || { echo "kubectl is required"; exit 1; }
-                    command -v helm >/dev/null 2>&1 || { echo "helm is required"; exit 1; }
+                '''
+            }
+        }
 
-                    if [ "${SETUP_EBS_CSI}" = "true" ]; then
-                        command -v eksctl >/dev/null 2>&1 || { echo "eksctl is required when SETUP_EBS_CSI=true"; exit 1; }
+        stage('Install CLI Tools') {
+            steps {
+                sh '''
+                    set -e
+
+                    if ! command -v helm >/dev/null 2>&1; then
+                        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
                     fi
+
+                    if [ "${SETUP_EBS_CSI}" = "true" ] && ! command -v eksctl >/dev/null 2>&1; then
+                        ARCH=amd64
+                        PLATFORM=$(uname -s)_$ARCH
+                        curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_${PLATFORM}.tar.gz"
+                        tar -xzf "eksctl_${PLATFORM}.tar.gz" -C /tmp
+                        sudo install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
+                        rm -f "eksctl_${PLATFORM}.tar.gz" /tmp/eksctl
+                    fi
+
+                    helm version --short
+                    if command -v eksctl >/dev/null 2>&1; then eksctl version; fi
                 '''
             }
         }
