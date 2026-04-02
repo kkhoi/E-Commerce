@@ -1,6 +1,7 @@
 pipeline {
     parameters {
         string(name: 'MONITORING_DIR', defaultValue: 'monitoring', description: 'Path to monitoring folder in workspace (example: monitoring or .)')
+        booleanParam(name: 'APPLY_RBAC', defaultValue: false, description: 'Apply monitoring RBAC from pipeline (requires cluster-admin credential)')
     }
 
     agent {
@@ -22,6 +23,9 @@ pipeline {
         }
 
         stage('Apply Jenkins RBAC') {
+            when {
+                expression { return params.APPLY_RBAC }
+            }
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
