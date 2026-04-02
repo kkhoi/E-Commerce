@@ -22,6 +22,21 @@ pipeline {
             }
         }
 
+        stage('Apply Jenkins RBAC') {
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh 'kubectl apply -f monitoring/jenkins-rbac.yaml'
+                }
+            }
+        }
+
         stage('Setup Monitoring Stack') {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
