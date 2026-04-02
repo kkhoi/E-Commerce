@@ -5,6 +5,9 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RBAC_FILE="${SCRIPT_DIR}/jenkins-rbac.yaml"
+
 CLUSTER_NAME="shoppingapp"
 REGION="ap-southeast-1"
 
@@ -17,7 +20,8 @@ echo "Step 1: Update KUBECONFIG for EKS cluster"
 aws eks --region ${REGION} update-kubeconfig --name ${CLUSTER_NAME}
 
 echo "Step 2: Apply Jenkins RBAC"
-kubectl apply -f monitoring/jenkins-rbac.yaml
+test -f "${RBAC_FILE}"
+kubectl apply -f "${RBAC_FILE}"
 
 echo "Step 3: Verify ClusterRoleBinding"
 kubectl get clusterrolebinding jenkins-monitoring-binding

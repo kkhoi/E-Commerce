@@ -33,8 +33,18 @@ pipeline {
                 ]]) {
                     sh '''
                         set -e
-                        test -f "${MONITORING_DIR}/jenkins-rbac.yaml"
-                        kubectl apply -f "${MONITORING_DIR}/jenkins-rbac.yaml"
+                                                MON_DIR="${MONITORING_DIR}"
+                                                if [ ! -f "${MON_DIR}/jenkins-rbac.yaml" ]; then
+                                                    if [ -f "./monitoring/jenkins-rbac.yaml" ]; then
+                                                        MON_DIR="./monitoring"
+                                                    elif [ -f "./jenkins-rbac.yaml" ]; then
+                                                        MON_DIR="."
+                                                    else
+                                                        echo "jenkins-rbac.yaml not found. Tried: ${MONITORING_DIR}, ./monitoring, ."
+                                                        exit 1
+                                                    fi
+                                                fi
+                                                kubectl apply -f "${MON_DIR}/jenkins-rbac.yaml"
                     '''
                 }
             }
@@ -66,9 +76,19 @@ pipeline {
                 ]]) {
                     sh '''
                         set -e
-                        test -f "${MONITORING_DIR}/install-monitoring.sh"
-                        chmod +x "${MONITORING_DIR}/install-monitoring.sh"
-                        "${MONITORING_DIR}/install-monitoring.sh"
+                                                MON_DIR="${MONITORING_DIR}"
+                                                if [ ! -f "${MON_DIR}/install-monitoring.sh" ]; then
+                                                    if [ -f "./monitoring/install-monitoring.sh" ]; then
+                                                        MON_DIR="./monitoring"
+                                                    elif [ -f "./install-monitoring.sh" ]; then
+                                                        MON_DIR="."
+                                                    else
+                                                        echo "install-monitoring.sh not found. Tried: ${MONITORING_DIR}, ./monitoring, ."
+                                                        exit 1
+                                                    fi
+                                                fi
+                                                chmod +x "${MON_DIR}/install-monitoring.sh"
+                                                "${MON_DIR}/install-monitoring.sh"
                     '''
                 }
             }
