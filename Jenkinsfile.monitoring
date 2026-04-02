@@ -30,8 +30,11 @@ pipeline {
                     set -e
                     command -v aws >/dev/null 2>&1 || { echo "aws cli is required"; exit 1; }
                     command -v kubectl >/dev/null 2>&1 || { echo "kubectl is required"; exit 1; }
-                    command -v eksctl >/dev/null 2>&1 || { echo "eksctl is required"; exit 1; }
                     command -v helm >/dev/null 2>&1 || { echo "helm is required"; exit 1; }
+
+                    if [ "${SETUP_EBS_CSI}" = "true" ]; then
+                        command -v eksctl >/dev/null 2>&1 || { echo "eksctl is required when SETUP_EBS_CSI=true"; exit 1; }
+                    fi
                 '''
             }
         }
