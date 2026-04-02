@@ -1,0 +1,51 @@
+pipeline {
+    agent {
+        label 'agent3'
+    }
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Setup Monitoring Stack') {
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://1F3CDDC5895838C3EDB7A0B0F121C2E6.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''
+                        set -e
+                        command -v kubectl >/dev/null 2>&1 || { echo "kubectl is required"; exit 1; }
+                        command -v helm >/dev/null 2>&1 || { echo "helm is required"; exit 1; }
+                        chmod +x monitoring/install-monitoring.sh
+                        ./monitoring/install-monitoring.sh
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Monitoring Pods') {
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://1F3CDDC5895838C3EDB7A0B0F121C2E6.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''
+                        set -e
+                        kubectl get pods -n monitoring
+                        kubectl get svc -n monitoring
+                    '''
+                }
+            }
+        }
+    }
+}

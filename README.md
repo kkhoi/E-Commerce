@@ -52,23 +52,28 @@ Setup Jenkins to connect with GitHub repo, Dockerhub, EKS cluster
 Run Jenkins pipeline to build, push image & deploy to EKS
 
 ## 📊 Monitoring & Alerting
+Install Prometheus, Grafana, Alertmanager and blackbox probe into `monitoring` namespace:
+
 ```bash
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-
-helm repo add grafana https://grafana.github.io/helm-charts
-
-helm repo update
-
-kubectl create namespace monitoring
-
-helm install prometheus prometheus-community/kube-prometheus-stack   --namespace monitoring
-
-helm install kube-state-metrics prometheus-community/kube-state-metrics --namespace monitoring
-
-helm install blackbox-exporter prometheus-community/prometheus-blackbox-exporter   --namespace monitoring   --create-namespace   --set serviceMonitor.enabled=true   --set serviceMonitor.namespace=monitoring   --set serviceMonitor.additionalLabels.release=prometheus
-
-helm upgrade prometheus prometheus-community/kube-prometheus-stack -n monitoring -f values.yaml
+chmod +x monitoring/install-monitoring.sh
+./monitoring/install-monitoring.sh
 ```
+
+Access Grafana locally:
+
+```bash
+kubectl port-forward -n monitoring svc/monitoring-stack-grafana 3000:80
+```
+
+Get Grafana admin password:
+
+```bash
+kubectl get secret -n monitoring monitoring-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d && echo
+```
+
+Open dashboards:
+- `http://localhost:3000` (Grafana)
+- `http://localhost:9090` (Prometheus via port-forward)
 
 ## 📄 Logging
 
