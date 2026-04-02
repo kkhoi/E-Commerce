@@ -17,7 +17,7 @@ rules:
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 - apiGroups: ["rbac.authorization.k8s.io"]
   resources: ["clusterroles", "clusterrolebindings", "roles", "rolebindings"]
-  verbs: ["get", "list", "create", "update", "patch", "delete"]
+  verbs: ["get", "list", "create", "update", "patch", "delete", "escalate", "bind"]
 - apiGroups: ["monitoring.coreos.com"]
   resources: ["prometheuses", "alertmanagers", "servicemonitors", "podmonitors", "probes", "prometheusrules"]
   verbs: ["get", "list", "create", "update", "patch", "delete"]

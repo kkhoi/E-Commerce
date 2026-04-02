@@ -1,19 +1,16 @@
 pipeline {
-    parameters {
-        string(name: 'MONITORING_DIR', defaultValue: 'monitoring', description: 'Path to monitoring folder in workspace (example: monitoring or .)')
-        booleanParam(name: 'APPLY_RBAC', defaultValue: false, description: 'Apply monitoring RBAC from pipeline (requires cluster-admin credential)')
-    }
-
     agent {
         label 'agent3'
+    }
+
+    environment {
+        CLUSTER_NAME = 'shoppingapp'
+        AWS_REGION   = 'ap-southeast-1'
     }
 
     options {
         timestamps()
     }
-
-    // PREREQUISITE: Apply RBAC once with admin credentials before running this pipeline:
-    // kubectl apply -f monitoring/jenkins-rbac.yaml
 
     stages {
         stage('Checkout Code') {
@@ -22,35 +19,15 @@ pipeline {
             }
         }
 
-        stage('Apply Jenkins RBAC') {
-            when {
-                expression { return params.APPLY_RBAC }
-            }
+        stage('Configure kubectl') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'default',
-                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''
-                        set -e
-                                                MON_DIR="${MONITORING_DIR}"
-                                                if [ ! -f "${MON_DIR}/jenkins-rbac.yaml" ]; then
-                                                    if [ -f "./monitoring/jenkins-rbac.yaml" ]; then
-                                                        MON_DIR="./monitoring"
-                                                    elif [ -f "./jenkins-rbac.yaml" ]; then
-                                                        MON_DIR="."
-                                                    else
-                                                        echo "jenkins-rbac.yaml not found. Tried: ${MONITORING_DIR}, ./monitoring, ."
-                                                        exit 1
-                                                    fi
-                                                fi
-                                                kubectl apply -f "${MON_DIR}/jenkins-rbac.yaml"
-                    '''
-                }
+                // EC2 agent has IAM role attached → no credentials needed
+                sh '''
+                    aws eks update-kubeconfig \
+                        --region ${AWS_REGION} \
+                        --name ${CLUSTER_NAME}
+                    kubectl auth whoami || kubectl get nodes --no-headers -o name | head -1
+                '''
             }
         }
 
@@ -60,7 +37,6 @@ pipeline {
                     if command -v helm >/dev/null 2>&1; then
                         echo "helm already installed: $(helm version --short)"
                     else
-                        echo "Installing helm..."
                         curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
                         helm version --short
                     fi
@@ -70,50 +46,21 @@ pipeline {
 
         stage('Setup Monitoring Stack') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''
-                        set -e
-                                                MON_DIR="${MONITORING_DIR}"
-                                                if [ ! -f "${MON_DIR}/install-monitoring.sh" ]; then
-                                                    if [ -f "./monitoring/install-monitoring.sh" ]; then
-                                                        MON_DIR="./monitoring"
-                                                    elif [ -f "./install-monitoring.sh" ]; then
-                                                        MON_DIR="."
-                                                    else
-                                                        echo "install-monitoring.sh not found. Tried: ${MONITORING_DIR}, ./monitoring, ."
-                                                        exit 1
-                                                    fi
-                                                fi
-                                                chmod +x "${MON_DIR}/install-monitoring.sh"
-                                                "${MON_DIR}/install-monitoring.sh"
-                    '''
-                }
+                sh '''
+                    set -e
+                    chmod +x monitoring/install-monitoring.sh
+                    ./monitoring/install-monitoring.sh
+                '''
             }
         }
 
         stage('Verify Monitoring Pods') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''
-                        set -e
-                        kubectl get pods -n monitoring
-                        kubectl get svc -n monitoring
-                    '''
-                }
+                sh '''
+                    set -e
+                    kubectl get pods -n monitoring
+                    kubectl get svc -n monitoring
+                '''
             }
         }
     }
