@@ -62,7 +62,19 @@ chmod +x monitoring/install-monitoring.sh
 Access Grafana locally:
 
 ```bash
-kubectl port-forward -n monitoring svc/monitoring-stack-grafana 3000:80
+kubectl get svc -n monitoring monitoring-stack-grafana -w
+```
+
+When `EXTERNAL-IP` is assigned, open Grafana from browser:
+
+```text
+http://<EXTERNAL-IP>
+```
+
+Use port-forward only for Prometheus:
+
+```bash
+kubectl port-forward -n monitoring svc/monitoring-stack-kube-prom-prometheus 9090:9090
 ```
 
 Get Grafana admin password:
@@ -72,7 +84,7 @@ kubectl get secret -n monitoring monitoring-stack-grafana -o jsonpath='{.data.ad
 ```
 
 Open dashboards:
-- `http://localhost:3000` (Grafana)
+- `http://<EXTERNAL-IP>` (Grafana via ELB)
 - `http://localhost:9090` (Prometheus via port-forward)
 
 ## 📄 Logging

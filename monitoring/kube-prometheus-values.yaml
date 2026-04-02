@@ -1,6 +1,6 @@
 grafana:
   service:
-    type: ClusterIP
+    type: LoadBalancer
   resources:
     requests:
       cpu: 100m
