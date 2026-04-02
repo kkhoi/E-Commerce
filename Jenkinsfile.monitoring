@@ -8,6 +8,20 @@ pipeline {
     }
 
     stages {
+        stage('Install Helm') {
+            steps {
+                sh '''
+                    if command -v helm >/dev/null 2>&1; then
+                        echo "helm already installed: $(helm version --short)"
+                    else
+                        echo "Installing helm..."
+                        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+                        helm version --short
+                    fi
+                '''
+            }
+        }
+
         stage('Setup Monitoring Stack') {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
@@ -20,8 +34,6 @@ pipeline {
                 ]]) {
                     sh '''
                         set -e
-                        command -v kubectl >/dev/null 2>&1 || { echo "kubectl is required"; exit 1; }
-                        command -v helm >/dev/null 2>&1 || { echo "helm is required"; exit 1; }
                         chmod +x monitoring/install-monitoring.sh
                         ./monitoring/install-monitoring.sh
                     '''
