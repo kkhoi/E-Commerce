@@ -16,7 +16,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://1F3CDDC5895838C3EDB7A0B0F121C2E6.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''
                         set -e
@@ -37,7 +37,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://1F3CDDC5895838C3EDB7A0B0F121C2E6.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''
                         set -e
