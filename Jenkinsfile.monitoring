@@ -7,6 +7,9 @@ pipeline {
         timestamps()
     }
 
+    // PREREQUISITE: Apply RBAC once with admin credentials before running this pipeline:
+    // kubectl apply -f monitoring/jenkins-rbac.yaml
+
     stages {
         stage('Install Helm') {
             steps {
@@ -19,21 +22,6 @@ pipeline {
                         helm version --short
                     fi
                 '''
-            }
-        }
-
-        stage('Apply Jenkins RBAC') {
-            steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://C0E3FAD9EE95CF39D47A4753C5D7D04E.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh 'kubectl apply -f monitoring/jenkins-rbac.yaml'
-                }
             }
         }
 
