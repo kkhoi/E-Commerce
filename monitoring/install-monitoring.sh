@@ -9,8 +9,8 @@ echo "[1/7] Add Helm repos"
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo update
 
-echo "[2/7] Create namespace"
-kubectl create namespace ${NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+echo "[2/7] Create namespace (skip if exists)"
+kubectl get ns ${NAMESPACE} >/dev/null 2>&1 || kubectl create namespace ${NAMESPACE}
 
 echo "[3/7] Install/upgrade kube-prometheus-stack"
 helm upgrade --install ${STACK_RELEASE} prometheus-community/kube-prometheus-stack \
