@@ -1,4 +1,9 @@
 pipeline {
+    parameters {
+        booleanParam(name: 'SETUP_EBS_CSI', defaultValue: false, description: 'Run standard EBS CSI + IRSA setup before monitoring install')
+        string(name: 'MONITORING_VALUES_FILE', defaultValue: 'monitoring/kube-prometheus-values.yaml', description: 'Values file for kube-prometheus-stack')
+    }
+
     agent {
         label 'agent3'
     }
@@ -19,6 +24,18 @@ pipeline {
             }
         }
 
+        stage('Precheck Tools') {
+            steps {
+                sh '''
+                    set -e
+                    command -v aws >/dev/null 2>&1 || { echo "aws cli is required"; exit 1; }
+                    command -v kubectl >/dev/null 2>&1 || { echo "kubectl is required"; exit 1; }
+                    command -v eksctl >/dev/null 2>&1 || { echo "eksctl is required"; exit 1; }
+                    command -v helm >/dev/null 2>&1 || { echo "helm is required"; exit 1; }
+                '''
+            }
+        }
+
         stage('Configure kubectl') {
             steps {
                 // EC2 agent has IAM role attached → no credentials needed
@@ -31,15 +48,16 @@ pipeline {
             }
         }
 
-        stage('Install Helm') {
+        stage('Setup EBS CSI (Standard)') {
+            when {
+                expression { return params.SETUP_EBS_CSI }
+            }
             steps {
                 sh '''
-                    if command -v helm >/dev/null 2>&1; then
-                        echo "helm already installed: $(helm version --short)"
-                    else
-                        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-                        helm version --short
-                    fi
+                    set -e
+                    test -f monitoring/setup-ebs-csi-standard.sh
+                    chmod +x monitoring/setup-ebs-csi-standard.sh
+                    CLUSTER_NAME=${CLUSTER_NAME} AWS_REGION=${AWS_REGION} ./monitoring/setup-ebs-csi-standard.sh
                 '''
             }
         }
@@ -48,8 +66,24 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    chmod +x monitoring/install-monitoring.sh
-                    ./monitoring/install-monitoring.sh
+                    test -f monitoring/install-monitoring.sh
+                    test -f "${MONITORING_VALUES_FILE}"
+
+                    kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+
+                    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+                    helm repo update
+
+                    helm upgrade --install monitoring-stack prometheus-community/kube-prometheus-stack \
+                      --namespace monitoring \
+                      -f "${MONITORING_VALUES_FILE}"
+
+                    helm upgrade --install blackbox-exporter prometheus-community/prometheus-blackbox-exporter \
+                      --namespace monitoring \
+                      -f monitoring/blackbox-values.yaml
+
+                    kubectl wait --for=condition=Established crd/probes.monitoring.coreos.com --timeout=120s
+                    kubectl apply -f monitoring/webapps-blackbox-probe.yaml
                 '''
             }
         }
@@ -59,7 +93,14 @@ pipeline {
                 sh '''
                     set -e
                     kubectl get pods -n monitoring
+                    kubectl get pvc -n monitoring
                     kubectl get svc -n monitoring
+
+                    if kubectl get pvc -n monitoring --no-headers 2>/dev/null | grep -q Pending; then
+                        echo "ERROR: Some PVCs are still Pending in namespace monitoring"
+                        kubectl get pvc -n monitoring
+                        exit 1
+                    fi
                 '''
             }
         }
