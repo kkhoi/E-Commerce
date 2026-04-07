@@ -7,7 +7,8 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 - **Infrastructure**: AWS EKS, Terraform
 - **CI/CD**: Jenkins, GitHub
 - **Containerization**: Docker, Kubernetes
-- **Monitoring**: Prometheus, Grafana
+- **Monitoring**: Prometheus, Grafana, Blackbox Exporter
+- **Logging**: Loki, Promtail
 - **Alerting**: Alertmanager (email/slack notifications)
 
 ## 🔧 Setup & Installation
@@ -52,44 +53,82 @@ Setup Jenkins to connect with GitHub repo, Dockerhub, EKS cluster
 Run Jenkins pipeline to build, push image & deploy to EKS
 
 ## 📊 Monitoring & Alerting
-Install Prometheus, Grafana, Alertmanager and blackbox probe into `monitoring` namespace:
+
+The monitoring stack is deployed via Jenkins pipeline (`Jenkinsfile.monitoring`) or manually using the deploy script.
+
+### Components
+
+| Component | Purpose |
+|-----------|---------|
+| **Prometheus** | Metrics collection & alerting engine |
+| **Grafana** | Dashboards & visualization (LoadBalancer) |
+| **AlertManager** | Alert routing & notification |
+| **kube-state-metrics** | Kubernetes object metrics |
+| **Node Exporter** | Node-level metrics (CPU/RAM/Disk) |
+| **Blackbox Exporter** | Endpoint uptime monitoring (HTTP/gRPC/TCP) |
+
+### Install via Jenkins
+
+1. Create a Jenkins pipeline job with script path: `Jenkinsfile.monitoring`
+2. Build with parameter `ACTION = install`
+
+### Install manually
 
 ```bash
-chmod +x monitoring/install-monitoring.sh
-./monitoring/install-monitoring.sh
+chmod +x monitoring/deploy.sh
+./monitoring/deploy.sh
 ```
 
-Access Grafana locally:
+### Uninstall
 
 ```bash
-kubectl get svc -n monitoring monitoring-stack-grafana -w
+./monitoring/deploy.sh uninstall
 ```
 
-When `EXTERNAL-IP` is assigned, open Grafana from browser:
-
-```text
-http://<EXTERNAL-IP>
-```
-
-Use port-forward only for Prometheus:
+### Access Grafana
 
 ```bash
-kubectl port-forward -n monitoring svc/monitoring-stack-kube-prom-prometheus 9090:9090
+kubectl get svc -n monitoring kube-prometheus-stack-grafana -w
 ```
 
-Get Grafana admin password:
+When `EXTERNAL-IP` is assigned, open `http://<EXTERNAL-IP>` in browser.
+
+Default credentials: `admin` / `admin`
+
+### Access Prometheus (port-forward only)
 
 ```bash
-kubectl get secret -n monitoring monitoring-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d && echo
+kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
 ```
 
-Open dashboards:
-- `http://<EXTERNAL-IP>` (Grafana via ELB)
-- `http://localhost:9090` (Prometheus via port-forward)
+Open `http://localhost:9090`
 
 ## 📄 Logging
 
-##🎥 Demo
+| Component | Purpose |
+|-----------|---------|
+| **Loki** | Log aggregation & storage |
+| **Promtail** | Log collector (DaemonSet on every node) |
+
+Loki + Promtail collects logs from all pods across the cluster.
+
+Query logs in Grafana:
+
+1. Go to **Explore** → select **Loki** datasource
+2. Example queries:
+
+```logql
+# All logs from webapps namespace
+{namespace="webapps"}
+
+# Logs from a specific service
+{namespace="webapps", pod=~"frontend.*"}
+
+# Filter by keyword
+{namespace="webapps"} |= "error"
+```
+
+## 🎥 Demo
 
 🛍️ Application Interface
 
