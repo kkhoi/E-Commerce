@@ -21,14 +21,18 @@ prometheus:
     retention: 15d
     retentionSize: "8GB"
 
-    # Storage - use persistent volume
-    storageSpec:
-      volumeClaimTemplate:
-        spec:
-          accessModes: ["ReadWriteOnce"]
-          resources:
-            requests:
-              storage: 20Gi
+    # Storage - use emptyDir (no persistence)
+    # To enable PVC, install EBS CSI driver first:
+    #   eksctl create addon --name aws-ebs-csi-driver --cluster <cluster-name> --force
+    # Then uncomment below:
+    # storageSpec:
+    #   volumeClaimTemplate:
+    #     spec:
+    #       storageClassName: gp2
+    #       accessModes: ["ReadWriteOnce"]
+    #       resources:
+    #         requests:
+    #           storage: 20Gi
 
     # Resources
     resources:
@@ -139,10 +143,11 @@ grafana:
 
   adminPassword: "admin"  # CHANGE THIS in production
 
-  # Persistence
+  # Persistence - disabled (enable after installing EBS CSI driver)
   persistence:
-    enabled: true
-    size: 5Gi
+    enabled: false
+    # size: 5Gi
+    # storageClassName: gp2
 
   # Resources
   resources:
