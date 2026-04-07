@@ -6,8 +6,7 @@
 loki:
   enabled: true
   persistence:
-    enabled: true
-    size: 10Gi
+    enabled: false
   config:
     auth_enabled: false
     ingester:

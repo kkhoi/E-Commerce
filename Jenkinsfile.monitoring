@@ -108,6 +108,31 @@ pipeline {
             }
         }
 
+        stage('Install Loki Stack') {
+            when {
+                expression { params.ACTION == 'install' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        helm upgrade --install loki-stack \
+                            grafana/loki-stack \
+                            --namespace monitoring \
+                            --values monitoring/helm-values/loki-stack-values.yaml \
+                            --timeout 10m \
+                            --wait
+                    '''
+                }
+            }
+        }
+
         stage('Install Blackbox Exporter') {
             when {
                 expression { params.ACTION == 'install' }
@@ -181,6 +206,9 @@ pipeline {
 
                         echo "Uninstalling Blackbox Exporter..."
                         helm uninstall blackbox-exporter -n monitoring || true
+
+                        echo "Uninstalling Loki Stack..."
+                        helm uninstall loki-stack -n monitoring || true
 
                         echo "Uninstalling kube-prometheus-stack..."
                         helm uninstall kube-prometheus-stack -n monitoring || true
