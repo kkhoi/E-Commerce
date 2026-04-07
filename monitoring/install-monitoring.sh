@@ -38,8 +38,8 @@ echo "Grafana admin user: admin"
 echo "Grafana admin password:"
 kubectl get secret -n ${NAMESPACE} ${STACK_RELEASE}-grafana -o jsonpath='{.data.admin-password}' | base64 -d && echo
 
-echo "Port-forward Grafana"
-echo "kubectl port-forward -n ${NAMESPACE} svc/${STACK_RELEASE}-grafana 3000:80"
+echo "Grafana ELB address"
+echo "kubectl get svc -n ${NAMESPACE} ${STACK_RELEASE}-grafana -w"
 
 echo "Port-forward Prometheus"
 echo "kubectl port-forward -n ${NAMESPACE} svc/${STACK_RELEASE}-kube-prometheus-prometheus 9090:9090"

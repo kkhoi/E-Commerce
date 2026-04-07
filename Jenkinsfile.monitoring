@@ -1,16 +1,13 @@
 pipeline {
     parameters {
+        string(name: 'EKS_CLUSTER_NAME', defaultValue: 'shoppingapp', description: 'EKS cluster name')
+        string(name: 'EKS_REGION', defaultValue: 'ap-southeast-1', description: 'AWS region of EKS cluster')
         booleanParam(name: 'SETUP_EBS_CSI', defaultValue: false, description: 'Run standard EBS CSI + IRSA setup before monitoring install')
         string(name: 'MONITORING_VALUES_FILE', defaultValue: 'monitoring/kube-prometheus-values.yaml', description: 'Values file for kube-prometheus-stack')
     }
 
     agent {
         label 'agent3'
-    }
-
-    environment {
-        CLUSTER_NAME = 'shoppingapp'
-        AWS_REGION   = 'ap-southeast-1'
     }
 
     options {
@@ -63,8 +60,8 @@ pipeline {
                 // EC2 agent has IAM role attached → no credentials needed
                 sh '''
                     aws eks update-kubeconfig \
-                        --region ${AWS_REGION} \
-                        --name ${CLUSTER_NAME}
+                        --region ${EKS_REGION} \
+                        --name ${EKS_CLUSTER_NAME}
                     kubectl auth whoami || kubectl get nodes --no-headers -o name | head -1
                 '''
             }
@@ -79,7 +76,7 @@ pipeline {
                     set -e
                     test -f monitoring/setup-ebs-csi-standard.sh
                     chmod +x monitoring/setup-ebs-csi-standard.sh
-                    CLUSTER_NAME=${CLUSTER_NAME} AWS_REGION=${AWS_REGION} ./monitoring/setup-ebs-csi-standard.sh
+                    CLUSTER_NAME=${EKS_CLUSTER_NAME} AWS_REGION=${EKS_REGION} ./monitoring/setup-ebs-csi-standard.sh
                 '''
             }
         }
@@ -117,6 +114,7 @@ pipeline {
                     kubectl get pods -n monitoring
                     kubectl get pvc -n monitoring
                     kubectl get svc -n monitoring
+                    kubectl get sc
 
                     if kubectl get pvc -n monitoring --no-headers 2>/dev/null | grep -q Pending; then
                         echo "ERROR: Some PVCs are still Pending in namespace monitoring"
