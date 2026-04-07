@@ -7,92 +7,16 @@ loki:
   enabled: true
   persistence:
     enabled: false
-  config:
-    auth_enabled: false
-    ingester:
-      chunk_idle_period: 3m
-      chunk_block_size: 262144
-      chunk_retain_period: 1m
-      max_transfer_retries: 0
-      lifecycler:
-        ring:
-          replication_factor: 1
-    limits_config:
-      enforce_metric_name: false
-      reject_old_samples: true
-      reject_old_samples_max_age: 168h  # 7 days
-      max_entries_limit_per_query: 5000
-    schema_config:
-      configs:
-        - from: "2024-01-01"
-          store: boltdb-shipper
-          object_store: filesystem
-          schema: v11
-          index:
-            prefix: index_
-            period: 24h
-    storage_config:
-      boltdb_shipper:
-        active_index_directory: /data/loki/boltdb-shipper-active
-        cache_location: /data/loki/boltdb-shipper-cache
-        shared_store: filesystem
-      filesystem:
-        directory: /data/loki/chunks
-    compactor:
-      working_directory: /data/loki/boltdb-shipper-compactor
-      shared_store: filesystem
-      retention_enabled: true
-      retention_delete_delay: 2h
-    table_manager:
-      retention_deletes_enabled: true
-      retention_period: 168h  # 7 days
-
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
 
 promtail:
   enabled: true
-  config:
-    logLevel: info
-    serverPort: 3101
-    clients:
-      - url: http://{{ .Release.Name }}:3100/loki/api/v1/push
-    snippets:
-      # Add extra labels for webapps namespace
-      pipelineStages:
-        - cri: {}
-        - match:
-            selector: '{namespace="webapps"}'
-            stages:
-              - regex:
-                  expression: '.*(?P<level>INFO|WARN|ERROR|DEBUG|FATAL).*'
-              - labels:
-                  level:
-      extraRelabelConfigs:
-        - action: replace
-          sourceLabels:
-            - __meta_kubernetes_pod_label_app
-          targetLabel: app
-        - action: replace
-          sourceLabels:
-            - __meta_kubernetes_namespace
-          targetLabel: namespace
-        - action: replace
-          sourceLabels:
-            - __meta_kubernetes_pod_name
-          targetLabel: pod
-        - action: replace
-          sourceLabels:
-            - __meta_kubernetes_container_name
-          targetLabel: container
-
   resources:
     requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
       cpu: 50m
       memory: 64Mi
     limits:
