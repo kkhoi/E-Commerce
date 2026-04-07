@@ -164,13 +164,14 @@ grafana:
     port: 80
 
   # Additional datasources
-  additionalDataSources:
-    - name: Loki
-      type: loki
-      access: proxy
-      url: http://loki-stack.monitoring.svc:3100
-      jsonData:
-        maxLines: 1000
+  # Uncomment when Loki is installed:
+  # additionalDataSources:
+  #   - name: Loki
+  #     type: loki
+  #     access: proxy
+  #     url: http://loki-stack.monitoring.svc:3100
+  #     jsonData:
+  #       maxLines: 1000
 
   # Sidecar for auto-loading dashboards from ConfigMaps
   sidecar:

@@ -239,7 +239,7 @@ main() {
     create_namespace
     add_helm_repos
     install_prometheus_stack
-    install_loki_stack
+    # install_loki_stack  # Uncomment when ready to use Loki
     install_blackbox_exporter
     apply_custom_resources
     verify_installation
