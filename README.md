@@ -13,44 +13,42 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 
 ## 🔧 Setup & Installation
 
-It should be have docker, awscli, kubectl, eksctl
+### Prerequisites
 
-Provision EKS Cluster using Terraform:
+- Docker, AWS CLI, kubectl, eksctl
+- Jenkins with Kubernetes CLI plugin
+- AWS IAM credentials configured on Jenkins agent
+
+### 1. Provision EKS Cluster
+
+Infrastructure is managed via Jenkins pipeline using `Jenkinsfile.terraform`.
+
+1. Create a Jenkins pipeline job with script path: `Jenkinsfile.terraform`
+2. Configure `terraform/terraform.tfvars` (copy from `terraform.tfvars.example`)
+3. Build with parameters:
+   - `TF_ACTION = apply`
+   - `TF_DIR = terraform`
+   - `AUTO_APPROVE = false` (requires manual approval)
+
+4. Update kubeconfig after cluster is created:
 
 ```bash
-cd terraform
-
-cp terraform.tfvars.example terraform.tfvars
-
-cp backend.hcl.example backend.hcl
-
-# Edit terraform.tfvars (region, ssh cidr, node size, key pair...)
-
-# Edit backend.hcl (bucket, key, region, dynamodb_table)
-
-# Create S3 bucket for remote state (replace bucket name and region)
-aws s3api create-bucket --bucket shoppingapp-terraform-state --region ap-southeast-1 --create-bucket-configuration LocationConstraint=ap-southeast-1
-
-# Enable versioning for state recovery
-aws s3api put-bucket-versioning --bucket shoppingapp-terraform-state --versioning-configuration Status=Enabled
-
-# Create DynamoDB table for state locking
-aws dynamodb create-table --table-name shoppingapp-terraform-lock --attribute-definitions AttributeName=LockID,AttributeType=S --key-schema AttributeName=LockID,KeyType=HASH --billing-mode PAY_PER_REQUEST --region ap-southeast-1
-
-terraform init -backend-config=backend.hcl -migrate-state
-
-terraform plan
-
-terraform apply
-
 aws eks --region <region> update-kubeconfig --name <cluster_name>
 ```
 
-create namespace, service account, role & assign role and create a secret for service account
+### 2. Setup Kubernetes RBAC
 
-Setup Jenkins to connect with GitHub repo, Dockerhub, EKS cluster
+Create namespace, service account, role & assign role and create a secret for service account.
 
-Run Jenkins pipeline to build, push image & deploy to EKS
+### 3. Deploy Application
+
+Setup Jenkins to connect with GitHub repo, Dockerhub, EKS cluster.
+
+Run Jenkins pipeline (`Jenkinsfile`) to build, push image & deploy to EKS.
+
+### 4. Destroy Infrastructure
+
+Build `Jenkinsfile.terraform` job with parameter `TF_ACTION = destroy`.
 
 ## 📊 Monitoring & Alerting
 
