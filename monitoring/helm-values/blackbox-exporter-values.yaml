@@ -1,0 +1,89 @@
+# =============================================================================
+# Blackbox Exporter Helm Values
+# For probing HTTP/TCP endpoints (uptime monitoring)
+# =============================================================================
+
+config:
+  modules:
+    http_2xx:
+      prober: http
+      timeout: 10s
+      http:
+        valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+        valid_status_codes: [200]
+        method: GET
+        follow_redirects: true
+        preferred_ip_protocol: "ip4"
+    http_healthz:
+      prober: http
+      timeout: 10s
+      http:
+        valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+        valid_status_codes: [200]
+        method: GET
+        follow_redirects: true
+        headers:
+          Cookie: "shop_session-id=x-blackbox-probe"
+    tcp_connect:
+      prober: tcp
+      timeout: 10s
+    grpc:
+      prober: grpc
+      timeout: 10s
+      grpc:
+        tls: false
+
+serviceMonitor:
+  enabled: true
+  defaults:
+    interval: 30s
+    scrapeTimeout: 10s
+  targets:
+    # Frontend HTTP health check
+    - name: frontend-healthz
+      url: http://frontend.webapps.svc:80/_healthz
+      module: http_healthz
+    # Frontend external LoadBalancer
+    - name: frontend-external
+      url: http://frontend-external.webapps.svc:80
+      module: http_2xx
+    # Redis TCP check
+    - name: redis-cart
+      url: redis-cart.webapps.svc:6379
+      module: tcp_connect
+    # gRPC services
+    - name: cartservice-grpc
+      url: cartservice.webapps.svc:7070
+      module: grpc
+    - name: adservice-grpc
+      url: adservice.webapps.svc:9555
+      module: grpc
+    - name: checkoutservice-grpc
+      url: checkoutservice.webapps.svc:5050
+      module: grpc
+    - name: currencyservice-grpc
+      url: currencyservice.webapps.svc:7000
+      module: grpc
+    - name: emailservice-grpc
+      url: emailservice.webapps.svc:5000
+      module: grpc
+    - name: paymentservice-grpc
+      url: paymentservice.webapps.svc:50051
+      module: grpc
+    - name: productcatalogservice-grpc
+      url: productcatalogservice.webapps.svc:3550
+      module: grpc
+    - name: recommendationservice-grpc
+      url: recommendationservice.webapps.svc:8080
+      module: grpc
+    - name: shippingservice-grpc
+      url: shippingservice.webapps.svc:50051
+      module: grpc
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

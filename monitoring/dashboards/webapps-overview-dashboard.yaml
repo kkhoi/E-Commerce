@@ -1,0 +1,279 @@
+# =============================================================================
+# Grafana Dashboard: Online Boutique - Webapps Overview
+# Auto-loaded by Grafana sidecar via label grafana_dashboard=1
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-webapps-overview
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "Webapps"
+data:
+  webapps-overview.json: |
+    {
+      "annotations": { "list": [] },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [],
+      "liveNow": false,
+      "panels": [
+        {
+          "title": "Running Pods",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "targets": [
+            {
+              "expr": "count(kube_pod_status_phase{namespace=\"webapps\", phase=\"Running\"} == 1)",
+              "legendFormat": "Running"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 8 },
+                  { "color": "green", "value": 11 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Not Ready Pods",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+          "targets": [
+            {
+              "expr": "count(kube_pod_status_ready{namespace=\"webapps\", condition=\"true\"} == 0) OR vector(0)",
+              "legendFormat": "Not Ready"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Total Restarts (Last 1h)",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+          "targets": [
+            {
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"webapps\"}[1h]))",
+              "legendFormat": "Restarts"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 1 },
+                  { "color": "red", "value": 5 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Deployments",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+          "targets": [
+            {
+              "expr": "count(kube_deployment_status_replicas{namespace=\"webapps\"})",
+              "legendFormat": "Deployments"
+            }
+          ]
+        },
+        {
+          "title": "Services",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+          "targets": [
+            {
+              "expr": "count(kube_service_info{namespace=\"webapps\"})",
+              "legendFormat": "Services"
+            }
+          ]
+        },
+        {
+          "title": "Active Alerts",
+          "type": "stat",
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+          "targets": [
+            {
+              "expr": "count(ALERTS{namespace=\"webapps\", alertstate=\"firing\"}) OR vector(0)",
+              "legendFormat": "Firing"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "CPU Usage by Pod",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"webapps\", container!=\"\", container!=\"POD\"}[5m])) by (pod)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": { "fillOpacity": 10, "lineWidth": 1, "spanNulls": true }
+            }
+          }
+        },
+        {
+          "title": "Memory Usage by Pod",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "targets": [
+            {
+              "expr": "sum(container_memory_working_set_bytes{namespace=\"webapps\", container!=\"\", container!=\"POD\"}) by (pod)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": { "fillOpacity": 10, "lineWidth": 1, "spanNulls": true }
+            }
+          }
+        },
+        {
+          "title": "CPU Usage vs Limits",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"webapps\", container!=\"\", container!=\"POD\"}[5m])) by (pod, container) / sum(kube_pod_container_resource_limits{namespace=\"webapps\", resource=\"cpu\", container!=\"\"}) by (pod, container)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "max": 1,
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 0.7 },
+                  { "color": "red", "value": 0.9 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Memory Usage vs Limits",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+          "targets": [
+            {
+              "expr": "sum(container_memory_working_set_bytes{namespace=\"webapps\", container!=\"\", container!=\"POD\"}) by (pod, container) / sum(kube_pod_container_resource_limits{namespace=\"webapps\", resource=\"memory\", container!=\"\"}) by (pod, container)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "max": 1,
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 0.7 },
+                  { "color": "red", "value": 0.9 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Pod Restart Count",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+          "targets": [
+            {
+              "expr": "kube_pod_container_status_restarts_total{namespace=\"webapps\"}",
+              "legendFormat": "{{ pod }}"
+            }
+          ]
+        },
+        {
+          "title": "Network I/O by Pod",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_network_receive_bytes_total{namespace=\"webapps\"}[5m])) by (pod)",
+              "legendFormat": "{{ pod }} RX"
+            },
+            {
+              "expr": "sum(rate(container_network_transmit_bytes_total{namespace=\"webapps\"}[5m])) by (pod)",
+              "legendFormat": "{{ pod }} TX"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "Bps",
+              "custom": { "fillOpacity": 10 }
+            }
+          }
+        },
+        {
+          "title": "Deployment Status",
+          "type": "table",
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+          "targets": [
+            {
+              "expr": "kube_deployment_status_ready_replicas{namespace=\"webapps\"}",
+              "legendFormat": "{{ deployment }}",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "__name__": true, "instance": true, "job": true },
+                "renameByName": { "deployment": "Deployment", "Value": "Ready Replicas", "namespace": "Namespace" }
+              }
+            }
+          ]
+        }
+      ],
+      "schemaVersion": 38,
+      "tags": ["webapps", "online-boutique", "kubernetes"],
+      "templating": { "list": [] },
+      "time": { "from": "now-1h", "to": "now" },
+      "timepicker": {},
+      "timezone": "",
+      "title": "Online Boutique - Webapps Overview",
+      "uid": "webapps-overview",
+      "version": 1
+    }
