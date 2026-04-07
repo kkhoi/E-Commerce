@@ -1,0 +1,229 @@
+pipeline {
+    agent {
+        label 'agent3'
+    }
+
+    options {
+        timestamps()
+        timeout(time: 20, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        choice(
+            name: 'ACTION',
+            choices: ['install', 'uninstall'],
+            description: 'Install or uninstall the monitoring stack'
+        )
+    }
+
+    environment {
+        NAMESPACE = 'monitoring'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Connect to EKS') {
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh 'kubectl cluster-info'
+                }
+            }
+        }
+
+        stage('Install Helm') {
+            steps {
+                sh '''#!/bin/bash
+                    if ! command -v helm &> /dev/null; then
+                        echo "Installing Helm..."
+                        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+                    fi
+                    helm version
+                '''
+            }
+        }
+
+        stage('Add Helm Repos') {
+            steps {
+                sh '''#!/bin/bash
+                    helm repo add prometheus-community https://prometheus-community.github.io/helm-charts || true
+                    helm repo add grafana https://grafana.github.io/helm-charts || true
+                    helm repo update
+                '''
+            }
+        }
+
+        stage('Create Namespace') {
+            when {
+                expression { params.ACTION == 'install' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh 'kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -'
+                }
+            }
+        }
+
+        stage('Install kube-prometheus-stack') {
+            when {
+                expression { params.ACTION == 'install' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        helm upgrade --install kube-prometheus-stack \
+                            prometheus-community/kube-prometheus-stack \
+                            --namespace monitoring \
+                            --values monitoring/helm-values/kube-prometheus-stack-values.yaml \
+                            --timeout 10m \
+                            --wait
+                    '''
+                }
+            }
+        }
+
+        stage('Install Blackbox Exporter') {
+            when {
+                expression { params.ACTION == 'install' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        helm upgrade --install blackbox-exporter \
+                            prometheus-community/prometheus-blackbox-exporter \
+                            --namespace monitoring \
+                            --values monitoring/helm-values/blackbox-exporter-values.yaml \
+                            --timeout 5m \
+                            --wait
+                    '''
+                }
+            }
+        }
+
+        stage('Apply Custom Resources') {
+            when {
+                expression { params.ACTION == 'install' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        echo "Applying PrometheusRules..."
+                        kubectl apply -f monitoring/alerts/
+
+                        echo "Applying ServiceMonitors..."
+                        kubectl apply -f monitoring/service-monitors/
+
+                        echo "Applying Grafana Dashboards..."
+                        kubectl apply -f monitoring/dashboards/
+                    '''
+                }
+            }
+        }
+
+        stage('Uninstall Monitoring') {
+            when {
+                expression { params.ACTION == 'uninstall' }
+            }
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        echo "Removing custom resources..."
+                        kubectl delete -f monitoring/dashboards/ || true
+                        kubectl delete -f monitoring/service-monitors/ || true
+                        kubectl delete -f monitoring/alerts/ || true
+
+                        echo "Uninstalling Blackbox Exporter..."
+                        helm uninstall blackbox-exporter -n monitoring || true
+
+                        echo "Uninstalling kube-prometheus-stack..."
+                        helm uninstall kube-prometheus-stack -n monitoring || true
+
+                        echo "Monitoring stack removed."
+                    '''
+                }
+            }
+        }
+
+        stage('Verify') {
+            steps {
+                withKubeCredentials(kubectlCredentials: [[
+                    caCertificate: '',
+                    clusterName: 'shoppingapp',
+                    contextName: '',
+                    credentialsId: 'eks',
+                    namespace: 'monitoring',
+                    serverUrl: 'https://DA4D6BACEF255777D8A504E864EE6576.gr7.ap-southeast-1.eks.amazonaws.com'
+                ]]) {
+                    sh '''#!/bin/bash
+                        echo "=== Pods ==="
+                        kubectl get pods -n monitoring
+
+                        echo ""
+                        echo "=== Services ==="
+                        kubectl get svc -n monitoring
+
+                        echo ""
+                        echo "=== Helm Releases ==="
+                        helm list -n monitoring
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Monitoring ${params.ACTION} completed successfully!"
+        }
+        failure {
+            echo "Monitoring ${params.ACTION} failed. Check logs above."
+        }
+    }
+}
