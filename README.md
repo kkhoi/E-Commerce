@@ -5,7 +5,8 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 ## 🚀 Tech Stack
 
 - **Infrastructure**: AWS EKS, Terraform
-- **CI/CD**: Jenkins, GitHub
+- **CI/CD**: Jenkins, ArgoCD, GitHub
+- **GitOps**: ArgoCD
 - **Containerization**: Docker, Kubernetes
 - **Monitoring**: Prometheus, Grafana, Blackbox Exporter
 - **Logging**: Loki, Promtail
@@ -50,7 +51,41 @@ Run Jenkins pipeline (`Jenkinsfile`) to build, push image & deploy to EKS.
 
 Build `Jenkinsfile.terraform` job with parameter `TF_ACTION = destroy`.
 
-## 📊 Monitoring & Alerting
+## � ArgoCD (GitOps CD)
+
+ArgoCD handles continuous delivery by syncing Kubernetes manifests from Git to the EKS cluster.
+
+### Install via Jenkins
+
+1. Create a Jenkins pipeline job with script path: `Jenkinsfile.argocd`
+2. Build with parameter `ACTION = install`
+
+### Configure
+
+1. Edit `argocd/application.yaml` — update `repoURL` with your Git repository URL
+2. The Application points to `kustomize/base/` and auto-syncs to the `webapps` namespace
+
+### Access ArgoCD UI
+
+```bash
+kubectl get svc -n argocd argocd-server -w
+```
+
+When `EXTERNAL-IP` is assigned, open `https://<EXTERNAL-IP>` in browser.
+
+Get initial admin password:
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+```
+
+Username: `admin`
+
+### Uninstall
+
+Build `Jenkinsfile.argocd` job with parameter `ACTION = uninstall`.
+
+## �📊 Monitoring & Alerting
 
 The monitoring stack is deployed via Jenkins pipeline (`Jenkinsfile.monitoring`) or manually using the deploy script.
 
