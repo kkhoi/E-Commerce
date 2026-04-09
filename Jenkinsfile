@@ -24,4 +24,34 @@ pipeline {
             }
         }
     }
+        stage('Update Manifest on Main') {
+            steps {
+                withCredentials([gitUsernamePassword(credentialsId: 'github')]) {
+                    sh '''#!/bin/bash
+                        set -euo pipefail
+
+                        GIT_REPO="https://github.dxc.com/knguyen308/E-Commerce.git"
+                        SERVICE_NAME="adservice"
+                        IMAGE_NAME="khoi2010/adservice"
+                        IMAGE_TAG="${BUILD_NUMBER}"
+
+                        git clone --branch main --single-branch ${GIT_REPO} main-repo
+                        cd main-repo
+
+                        MANIFEST="kustomize/base/${SERVICE_NAME}.yml"
+                        [ ! -f "${MANIFEST}" ] && MANIFEST="kustomize/base/${SERVICE_NAME}.yaml"
+
+                        sed -i "s|image: ${IMAGE_NAME}:.*|image: ${IMAGE_NAME}:${IMAGE_TAG}|g" "${MANIFEST}"
+
+                        git config user.email "jenkins@ci.local"
+                        git config user.name "Jenkins CI"
+                        git add "${MANIFEST}"
+                        git diff --cached --quiet && echo "No changes" && exit 0
+                        git commit -m "chore(${SERVICE_NAME}): update image to ${IMAGE_TAG}"
+                        git push origin main
+                    '''
+                }
+            }
+        }
+    }
 }
