@@ -22,7 +22,9 @@ pipeline {
                     }
                 }
             }
-            stage('Update Manifest on Main') {
+        }
+
+        stage('Update Manifest on Main') {
             steps {
                 withCredentials([gitUsernamePassword(credentialsId: 'github-dxc')]) {
                     sh '''#!/bin/bash
