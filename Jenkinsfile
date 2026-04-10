@@ -8,7 +8,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker build -t khoi2010/frontend:latest frontend/."
+                        sh "docker build -t khoi2010/frontend:${BUILD_NUMBER} -t khoi2010/frontend:latest frontend/."
                     }
                 }
             }
@@ -18,17 +18,18 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker push khoi2010/frontend:latest "
+                        sh "docker push khoi2010/frontend:${BUILD_NUMBER}"
+                        sh "docker push khoi2010/frontend:latest"
                     }
                 }
             }
         }
+
         stage('Update Manifest on Main') {
             steps {
                 withCredentials([gitUsernamePassword(credentialsId: 'github-dxc')]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
-                        rm -rf main-repo
 
                         GIT_REPO="https://github.dxc.com/knguyen308/E-Commerce.git"
                         SERVICE_NAME="frontend"
