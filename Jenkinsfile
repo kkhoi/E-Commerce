@@ -8,7 +8,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker build -t khoi2010/loadgenerator:latest loadgenerator/."
+                        sh "docker build -t khoi2010/loadgenerator:${BUILD_NUMBER} -t khoi2010/loadgenerator:latest loadgenerator/."
                     }
                 }
             }
@@ -18,7 +18,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker push khoi2010/loadgenerator:latest "
+                        sh "docker push khoi2010/loadgenerator:${BUILD_NUMBER}"\n                        sh "docker push khoi2010/loadgenerator:latest"
                     }
                 }
             }
