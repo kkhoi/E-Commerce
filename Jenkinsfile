@@ -18,7 +18,8 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker push khoi2010/currencyservice:${BUILD_NUMBER}"\n                        sh "docker push khoi2010/currencyservice:latest"
+                        sh "docker push khoi2010/currencyservice:${BUILD_NUMBER}"
+                        sh "docker push khoi2010/currencyservice:latest"
                     }
                 }
             }
