@@ -26,7 +26,7 @@ spec:
               - ALL
           privileged: false
           readOnlyRootFilesystem: true
-        image: khoi2010/loadgenerator:latest
+        image: khoi2010/loadgenerator:6
         env:
         - name: FRONTEND_ADDR
           value: "frontend:80"
