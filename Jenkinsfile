@@ -8,7 +8,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker build -t khoi2010/cartservice:latest cartservice/src/."
+                        sh "docker build -t khoi2010/cartservice:${BUILD_NUMBER} -t khoi2010/cartservice:latest cartservice/src/."
                     }
                 }
             }
@@ -18,7 +18,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker push khoi2010/cartservice:latest "
+                        sh "docker push khoi2010/cartservice:${BUILD_NUMBER}"\n                        sh "docker push khoi2010/cartservice:latest"
                     }
                 }
             }
