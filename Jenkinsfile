@@ -31,8 +31,6 @@ pipeline {
                     sh '''#!/bin/bash
                         set -euo pipefail
 
-                        rm -rf main-repo
-
                         GIT_REPO="https://github.dxc.com/knguyen308/E-Commerce.git"
                         SERVICE_NAME="emailservice"
                         IMAGE_NAME="khoi2010/emailservice"
