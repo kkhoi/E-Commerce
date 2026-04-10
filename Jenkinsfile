@@ -8,7 +8,7 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker build -t khoi2010/paymentservice:latest paymentservice/."
+                        sh "docker build -t khoi2010/paymentservice:${BUILD_NUMBER} -t khoi2010/paymentservice:latest paymentservice/."
                     }
                 }
             }
@@ -18,7 +18,8 @@ pipeline {
             steps {
                 script {
                     withDockerRegistry(credentialsId: 'docker-cred', toolName: 'docker') {
-                        sh "docker push khoi2010/paymentservice:latest "
+                        sh "docker push khoi2010/paymentservice:${BUILD_NUMBER}"
+                        sh "docker push khoi2010/paymentservice:latest"
                     }
                 }
             }
@@ -29,7 +30,6 @@ pipeline {
                 withCredentials([gitUsernamePassword(credentialsId: 'github-dxc')]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
-                        rm -rf main-repo
 
                         GIT_REPO="https://github.dxc.com/knguyen308/E-Commerce.git"
                         SERVICE_NAME="paymentservice"
