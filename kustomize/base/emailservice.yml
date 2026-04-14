@@ -27,7 +27,7 @@ spec:
               - ALL
           privileged: false
           readOnlyRootFilesystem: true
-        image: khoi2010/emailservice:11
+        image: khoi2010/emailservice:13
         ports:
         - containerPort: 8080
         env:
