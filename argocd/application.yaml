@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<your-username>/<your-repo>.git
+    repoURL: https://github.dxc.com/knguyen308/E-Commerce.git
     targetRevision: main
     path: kustomize/base
   destination:
