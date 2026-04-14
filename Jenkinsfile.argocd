@@ -128,15 +128,37 @@ pipeline {
                     namespace: 'argocd',
                     serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
-                    sh '''#!/bin/bash
-                        set -euo pipefail
+                    withCredentials([usernamePassword(
+                        credentialsId: 'github-dxc',
+                        usernameVariable: 'GIT_USERNAME',
+                        passwordVariable: 'GIT_TOKEN'
+                    )]) {
+                        sh '''#!/bin/bash
+                            set -euo pipefail
 
-                        echo "Creating webapps namespace..."
-                        kubectl create namespace webapps --dry-run=client -o yaml | kubectl apply -f -
+                            echo "Configuring ArgoCD repo credentials..."
+                            kubectl apply -n argocd -f - <<EOF
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-github-dxc
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: git
+  url: https://github.dxc.com/knguyen308/E-Commerce.git
+  username: ${GIT_USERNAME}
+  password: ${GIT_TOKEN}
+EOF
 
-                        echo "Deploying ArgoCD Application..."
-                        kubectl apply -f argocd/application.yaml
-                    '''
+                            echo "Creating webapps namespace..."
+                            kubectl create namespace webapps --dry-run=client -o yaml | kubectl apply -f -
+
+                            echo "Deploying ArgoCD Application..."
+                            kubectl apply -f argocd/application.yaml
+                        '''
+                    }
                 }
             }
         }
