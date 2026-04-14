@@ -14,7 +14,7 @@ spec:
       serviceAccountName: default
       containers:
         - name: server
-          image: khoi2010/checkoutservice:3
+          image: khoi2010/checkoutservice:4
           ports:
           - containerPort: 5050
           readinessProbe:

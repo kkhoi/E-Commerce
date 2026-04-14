@@ -15,7 +15,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
       - name: server
-        image: khoi2010/productcatalogservice:9
+        image: khoi2010/productcatalogservice:10
         ports:
         - containerPort: 3550
         env:
