@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adservice
+spec:
+  template:
+    spec:
+      containers:
+        - name: adservice
+          image: yourrepo/adservice:prod
+          env:
+            - name: ENV
+              value: "production"

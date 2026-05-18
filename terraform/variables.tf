@@ -4,6 +4,12 @@ variable "region" {
   default     = "ap-southeast-1"
 }
 
+variable "environment" {
+  description = "Environment name (dev, prod)"
+  type        = string
+  default     = "dev"
+}
+
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string

@@ -24,12 +24,22 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 
 Infrastructure is managed via Jenkins pipeline using `Jenkinsfile.terraform`.
 
+**Multi-environment support**: Separate EKS clusters for dev and prod, each with its own tfvars.
+
 1. Create a Jenkins pipeline job with script path: `Jenkinsfile.terraform`
-2. Configure `terraform/terraform.tfvars` (copy from `terraform.tfvars.example`)
-3. Build with parameters:
+2. Build with parameters:
+   - `ENVIRONMENT = dev` or `prod`
    - `TF_ACTION = apply`
    - `TF_DIR = terraform`
    - `AUTO_APPROVE = false` (requires manual approval)
+
+Environment configs are in `terraform/environments/`:
+| File | Purpose |
+|------|---------|
+| `dev.tfvars` | Dev cluster — 2 nodes, t2.medium |
+| `prod.tfvars` | Prod cluster — 3-5 nodes, t2.large |
+| `dev-backend.hcl` | Dev state backend config |
+| `prod-backend.hcl` | Prod state backend config |
 
 4. Update kubeconfig after cluster is created:
 
@@ -62,8 +72,18 @@ ArgoCD handles continuous delivery by syncing Kubernetes manifests from Git to t
 
 ### Configure
 
-1. Edit `argocd/application.yaml` — update `repoURL` with your Git repository URL
-2. The Application points to `kustomize/base/` and auto-syncs to the `webapps` namespace
+ArgoCD manages **two environments** with separate Applications:
+
+| Application | Overlay Path | Namespace | Sync Policy |
+|-------------|-------------|-----------|-------------|
+| `e-commerce-dev` | `kustomize/overlays/dev` | `webapps-dev` | Auto (prune + selfHeal) |
+| `e-commerce-prod` | `kustomize/overlays/prod` | `webapps-prod` | Manual (requires approval) |
+
+Kustomize overlays customize the base manifests per environment:
+- **Dev**: 1 replica per service, lower resource limits
+- **Prod**: 2-3 replicas per service, higher resource limits
+
+**CI Flow**: Jenkins builds → updates image tag in `kustomize/base/` → ArgoCD auto-syncs dev → manually sync prod when ready.
 
 ### Access ArgoCD UI
 
