@@ -33,11 +33,11 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl cluster-info'
                 }
@@ -51,11 +51,11 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -'
                 }
@@ -69,11 +69,11 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
@@ -98,11 +98,11 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
@@ -122,11 +122,11 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     withCredentials([usernamePassword(
                         credentialsId: 'github-dxc',
@@ -172,11 +172,11 @@ EOF
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "Removing ArgoCD Applications..."
@@ -200,11 +200,11 @@ EOF
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp',
+                    clusterName: 'shoppingapp-dev',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://505D70EBC069CE009A1E7D2B0C1A7ECD.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "=== Pods ==="
