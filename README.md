@@ -41,10 +41,31 @@ Environment configs are in `terraform/environments/`:
 | `dev-backend.hcl` | Dev state backend config |
 | `prod-backend.hcl` | Prod state backend config |
 
-4. Update kubeconfig after cluster is created:
+4. Update kubeconfig after clusters are created:
 
 ```bash
-aws eks --region <region> update-kubeconfig --name <cluster_name>
+# Add dev cluster context
+aws eks --region ap-southeast-1 update-kubeconfig --name shoppingapp-dev --alias dev
+
+# Add prod cluster context
+aws eks --region ap-southeast-1 update-kubeconfig --name shoppingapp-prod --alias prod
+```
+
+5. Managing multiple clusters:
+
+```bash
+# List all contexts
+kubectl config get-contexts
+
+# Switch to dev cluster
+kubectl config use-context dev
+
+# Switch to prod cluster
+kubectl config use-context prod
+
+# Run command on a specific cluster without switching
+kubectl get pods -n webapps-dev --context=dev
+kubectl get pods -n webapps-prod --context=prod
 ```
 
 ### 2. Setup Kubernetes RBAC
