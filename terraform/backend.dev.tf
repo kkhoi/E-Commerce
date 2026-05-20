@@ -1,6 +1,6 @@
 terraform {
   backend "s3" {
-    bucket = "ecommerce-terraform-state-bucket"
+    bucket = "ecommerce-terraformstate"
     key    = "dev/terraform.tfstate"
     region = "ap-southeast-1"
   }
