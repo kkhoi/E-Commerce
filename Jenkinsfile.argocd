@@ -37,7 +37,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl cluster-info'
                 }
@@ -55,7 +55,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -'
                 }
@@ -73,7 +73,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
@@ -102,7 +102,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         set -euo pipefail
@@ -126,7 +126,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     withCredentials([usernamePassword(
                         credentialsId: 'github-dxc',
@@ -176,7 +176,7 @@ EOF
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "Removing ArgoCD Applications..."
@@ -204,7 +204,7 @@ EOF
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
-                    serverUrl: 'https://9BAB750A0475590F6F07AE791B86392A.sk1.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "=== Pods ==="

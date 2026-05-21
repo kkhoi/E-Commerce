@@ -68,61 +68,15 @@ kubectl get pods -n webapps-dev --context=dev
 kubectl get pods -n webapps-prod --context=prod
 ```
 
-### 2. Grant Jenkins Access to EKS Clusters
-
-Jenkins needs IAM + Kubernetes RBAC permissions on each cluster.
-
-**Step 1**: Find the IAM identity used by Jenkins agent:
-
-```bash
-aws sts get-caller-identity
-```
-
-**Step 2**: Add IAM identity to each cluster's `aws-auth` ConfigMap:
-
-```bash
-# On dev cluster
-kubectl config use-context dev
-kubectl edit configmap aws-auth -n kube-system
-```
-
-Add under `mapUsers` (IAM User) or `mapRoles` (IAM Role):
-
-```yaml
-mapUsers: |
-  - userarn: arn:aws:iam::<ACCOUNT_ID>:user/<JENKINS_USER>
-    username: jenkins
-    groups: []
-
-# OR for IAM Role:
-mapRoles: |
-  - rolearn: arn:aws:iam::<ACCOUNT_ID>:role/<JENKINS_ROLE>
-    username: jenkins
-    groups: []
-```
-
-Repeat for prod cluster (`kubectl config use-context prod`).
-
-**Step 3**: Bind `cluster-admin` role to the Jenkins username on each cluster:
-
-```bash
-# Dev cluster
-kubectl config use-context dev
-kubectl create clusterrolebinding jenkins-admin \
-  --clusterrole=cluster-admin \
-  --user=jenkins
-
-# Prod cluster
-kubectl config use-context prod
-kubectl create clusterrolebinding jenkins-admin \
-  --clusterrole=cluster-admin \
-  --user=jenkins
-```
-
-### 3. Setup Kubernetes RBAC
+### 2. Setup Kubernetes RBAC
 
 Create namespace, service account, role & assign role and create a secret for service account.
-
+```bash
+kubectl apply -f config/dev/svc.yml
+kubectl apply -f config/dev/role.yml
+kubectl apply -f config/dev/bind.yml
+kubectl apply -f config/dev/sec.yml
+```
 ### 3. Deploy Application
 
 Setup Jenkins to connect with GitHub repo, Dockerhub, EKS cluster.
