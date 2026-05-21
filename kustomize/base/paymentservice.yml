@@ -15,7 +15,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
       - name: server
-        image: khoi2010/paymentservice:7
+        image: khoi2010/paymentservice:3
         ports:
         - containerPort: 50051
         env:
