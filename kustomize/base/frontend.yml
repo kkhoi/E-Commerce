@@ -16,7 +16,7 @@ spec:
       serviceAccountName: default
       containers:
         - name: server
-          image: khoi2010/frontend:6
+          image: khoi2010/frontend:2
           ports:
           - containerPort: 8080
           readinessProbe:
