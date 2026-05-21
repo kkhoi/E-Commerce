@@ -29,7 +29,7 @@ spec:
               - ALL
           privileged: false
           readOnlyRootFilesystem: true
-        image: khoi2010/adservice:12
+        image: khoi2010/adservice:2
         ports:
         - containerPort: 9555
         env:
