@@ -72,10 +72,14 @@ kubectl get pods -n webapps-prod --context=prod
 
 Create namespace, service account, role & assign role and create a secret for service account.
 ```bash
+kubectl create namespace webapps-dev
 kubectl apply -f config/dev/svc.yml
 kubectl apply -f config/dev/role.yml
 kubectl apply -f config/dev/bind.yml
 kubectl apply -f config/dev/sec.yml
+kubectl create clusterrolebinding jenkins-admin \
+  --clusterrole=cluster-admin \
+  --serviceaccount=webapps-dev:jenkins
 ```
 ### 3. Deploy Application
 

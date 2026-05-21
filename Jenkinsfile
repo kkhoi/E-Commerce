@@ -6,7 +6,6 @@ pipeline {
         stage('Deploy To EKS Dev') {
             steps {
                 withKubeCredentials(kubectlCredentials: [[caCertificate: '', clusterName: 'shoppingapp-dev', contextName: '', credentialsId: 'eks', namespace: 'webapps-dev', serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com']]) {
-                    
                     sh "kubectl apply -k kustomize/base/"
                     sleep 20
                     sh "kubectl get svc -n webapps-dev"
