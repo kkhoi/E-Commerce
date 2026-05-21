@@ -6,8 +6,5 @@ namespace: webapps-dev
 resources:
 - ../../base
 
-commonLabels:
-  environment: dev
-
 patches:
 - path: replicas-patch.yaml

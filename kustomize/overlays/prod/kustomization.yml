@@ -6,8 +6,5 @@ namespace: webapps-prod
 resources:
 - ../../base
 
-commonLabels:
-  environment: prod
-
 patches:
 - path: replicas-patch.yaml
