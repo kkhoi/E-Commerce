@@ -11,11 +11,6 @@ pipeline {
 
     parameters {
         choice(
-            name: 'ENVIRONMENT',
-            choices: ['dev', 'prod'],
-            description: 'Target environment to deploy'
-        )
-        choice(
             name: 'TF_ACTION',
             choices: ['apply', 'destroy'],
             description: 'Terraform action to run'
@@ -61,16 +56,10 @@ aws sts get-caller-identity
         stage('Terraform Init') {
             steps {
                 dir(params.TF_DIR) {
-                    sh """#!/bin/bash
+                    sh '''#!/bin/bash
 set -euo pipefail
-
-BACKEND_FILE="environments/${params.ENVIRONMENT}-backend.hcl"
-if [ -f "\${BACKEND_FILE}" ]; then
-  terraform init -input=false -reconfigure -backend-config="\${BACKEND_FILE}"
-else
-  terraform init -input=false
-fi
-"""
+terraform init -input=false
+'''
                 }
             }
         }
@@ -94,21 +83,20 @@ terraform validate
         stage('Terraform Plan') {
             steps {
                 dir(params.TF_DIR) {
-                    sh """#!/bin/bash
+                    sh '''#!/bin/bash
 set -euo pipefail
 
 PLAN_ARGS="-input=false -out=tfplan"
-VARS_FILE="environments/${params.ENVIRONMENT}.tfvars"
-if [ -f "\${VARS_FILE}" ]; then
-  PLAN_ARGS="\${PLAN_ARGS} -var-file=\${VARS_FILE}"
+if [ -f "terraform.tfvars" ]; then
+  PLAN_ARGS="${PLAN_ARGS} -var-file=terraform.tfvars"
 fi
 
-if [ "${params.TF_ACTION}" = "destroy" ]; then
-  terraform plan -destroy \${PLAN_ARGS}
+if [ "${TF_ACTION}" = "destroy" ]; then
+  terraform plan -destroy ${PLAN_ARGS}
 else
-  terraform plan \${PLAN_ARGS}
+  terraform plan ${PLAN_ARGS}
 fi
-"""
+'''
                 }
             }
         }
@@ -118,7 +106,7 @@ fi
                 expression { !params.AUTO_APPROVE }
             }
             steps {
-                input message: "Run terraform ${params.TF_ACTION} for ${params.ENVIRONMENT}?", ok: 'Continue'
+                input message: "Run terraform ${params.TF_ACTION}?", ok: 'Continue'
             }
         }
 

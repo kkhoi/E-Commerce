@@ -33,7 +33,7 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
@@ -51,7 +51,7 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
@@ -69,7 +69,7 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
@@ -98,7 +98,7 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
@@ -122,7 +122,7 @@ pipeline {
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
@@ -152,13 +152,11 @@ stringData:
   password: ${GIT_TOKEN}
 EOF
 
-                            echo "Creating namespaces..."
-                            kubectl create namespace webapps-dev --dry-run=client -o yaml | kubectl apply -f -
-                            kubectl create namespace webapps-prod --dry-run=client -o yaml | kubectl apply -f -
+                            echo "Creating namespace..."
+                            kubectl create namespace webapps --dry-run=client -o yaml | kubectl apply -f -
 
-                            echo "Deploying ArgoCD Applications (dev + prod)..."
-                            kubectl apply -f argocd/application-dev.yaml
-                            kubectl apply -f argocd/application-prod.yaml
+                            echo "Deploying ArgoCD Application..."
+                            kubectl apply -f argocd/application.yaml
                         '''
                     }
                 }
@@ -172,16 +170,15 @@ EOF
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
                     serverUrl: 'https://18859349CBE381011920BB5A839F1616.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
-                        echo "Removing ArgoCD Applications..."
-                        kubectl delete -f argocd/application-dev.yaml || true
-                        kubectl delete -f argocd/application-prod.yaml || true
+                        echo "Removing ArgoCD Application..."
+                        kubectl delete -f argocd/application.yaml || true
 
                         echo "Uninstalling ArgoCD..."
                         kubectl delete -n argocd \
@@ -200,7 +197,7 @@ EOF
             steps {
                 withKubeCredentials(kubectlCredentials: [[
                     caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
+                    clusterName: 'shoppingapp',
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'argocd',
