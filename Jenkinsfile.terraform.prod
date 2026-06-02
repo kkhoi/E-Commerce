@@ -1,0 +1,138 @@
+pipeline {
+    agent {
+        label 'agent3'
+    }
+
+    options {
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        choice(
+            name: 'TF_ACTION',
+            choices: ['apply', 'destroy'],
+            description: 'Terraform action to run'
+        )
+        string(
+            name: 'TF_DIR',
+            defaultValue: 'terraform',
+            description: 'Terraform working directory inside the repository'
+        )
+        booleanParam(
+            name: 'AUTO_APPROVE',
+            defaultValue: false,
+            description: 'Skip the manual confirmation step before apply or destroy'
+        )
+        booleanParam(
+            name: 'CHECK_TF_FMT',
+            defaultValue: false,
+            description: 'Run terraform fmt -check and fail build if formatting is not compliant'
+        )
+    }
+
+    environment {
+        TF_IN_AUTOMATION = 'true'
+        AWS_DEFAULT_REGION = 'ap-southeast-1'
+        ENVIRONMENT = 'prod'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('AWS Identity Check') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+aws sts get-caller-identity
+'''
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+
+BACKEND_FILE="environments/prod-backend.hcl"
+if [ -f "${BACKEND_FILE}" ]; then
+  terraform init -input=false -reconfigure -backend-config="${BACKEND_FILE}"
+else
+  terraform init -input=false
+fi
+'''
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+if [ "${CHECK_TF_FMT}" = "true" ]; then
+    terraform fmt -check -recursive
+else
+    echo "Skipping terraform fmt -check (CHECK_TF_FMT=false)"
+fi
+terraform validate
+'''
+                }
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh """#!/bin/bash
+set -euo pipefail
+
+PLAN_ARGS="-input=false -out=tfplan"
+VARS_FILE="environments/prod.tfvars"
+if [ -f "\${VARS_FILE}" ]; then
+  PLAN_ARGS="\${PLAN_ARGS} -var-file=\${VARS_FILE}"
+fi
+
+if [ "${params.TF_ACTION}" = "destroy" ]; then
+  terraform plan -destroy \${PLAN_ARGS}
+else
+  terraform plan \${PLAN_ARGS}
+fi
+"""
+                }
+            }
+        }
+
+        stage('Approval') {
+            when {
+                expression { !params.AUTO_APPROVE }
+            }
+            steps {
+                input message: "Run terraform ${params.TF_ACTION} for PROD EKS cluster?", ok: 'Continue'
+            }
+        }
+
+        stage('Terraform Apply') {
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+terraform apply -input=false tfplan
+'''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'terraform/tfplan', allowEmptyArchive: true
+        }
+    }
+}
