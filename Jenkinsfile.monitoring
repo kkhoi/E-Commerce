@@ -36,7 +36,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl cluster-info'
                 }
@@ -76,7 +76,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh 'kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -'
                 }
@@ -94,7 +94,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         helm upgrade --install kube-prometheus-stack \
@@ -119,7 +119,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         helm upgrade --install loki-stack \
@@ -144,7 +144,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         helm upgrade --install blackbox-exporter \
@@ -169,7 +169,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "Applying PrometheusRules..."
@@ -196,7 +196,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "Removing custom resources..."
@@ -227,7 +227,7 @@ pipeline {
                     contextName: '',
                     credentialsId: 'eks',
                     namespace: 'monitoring',
-                    serverUrl: 'https://A4D669DB8023B268FAA0B29293B771AF.gr7.ap-southeast-1.eks.amazonaws.com'
+                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
                         echo "=== Pods ==="
