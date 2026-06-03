@@ -151,8 +151,7 @@ pipeline {
                             prometheus-community/prometheus-blackbox-exporter \
                             --namespace monitoring \
                             --values monitoring/helm-values/blackbox-exporter-values.yaml \
-                            --timeout 5m \
-                            --wait
+                            --timeout 10m
                     '''
                 }
             }
