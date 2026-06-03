@@ -97,12 +97,16 @@ pipeline {
                     serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
                 ]]) {
                     sh '''#!/bin/bash
+                        # Clean up any stuck hook jobs from previous runs
+                        kubectl delete jobs -n monitoring -l app.kubernetes.io/managed-by=Helm --ignore-not-found=true
+
                         helm upgrade --install kube-prometheus-stack \
                             prometheus-community/kube-prometheus-stack \
                             --namespace monitoring \
                             --values monitoring/helm-values/kube-prometheus-stack-values.yaml \
                             --timeout 10m \
-                            --wait
+                            --wait \
+                            --cleanup-on-fail
                     '''
                 }
             }

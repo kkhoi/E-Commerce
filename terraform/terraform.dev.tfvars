@@ -5,6 +5,6 @@ cluster_name    = "shoppingapp-dev"
 node_group_name = "shoppingapp-dev-node-group"
 instance_types  = ["t2.micro"]
 
-node_desired_size = 2
-node_max_size     = 2
+node_desired_size = 3
+node_max_size     = 3
 node_min_size     = 1

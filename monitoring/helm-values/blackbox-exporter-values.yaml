@@ -82,8 +82,8 @@ serviceMonitor:
 
 resources:
   requests:
-    cpu: 50m
-    memory: 32Mi
+    cpu: 10m
+    memory: 16Mi
   limits:
-    cpu: 200m
-    memory: 128Mi
+    cpu: 100m
+    memory: 64Mi
