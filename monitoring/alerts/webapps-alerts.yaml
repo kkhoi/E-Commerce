@@ -187,7 +187,9 @@ spec:
       rules:
         - alert: FrontendDown
           expr: |
-            kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="frontend"} == 0
+            (kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="frontend"} == 0)
+            or
+            (kube_deployment_spec_replicas{namespace="webapps-dev", deployment="frontend"} == 0)
           for: 1m
           labels:
             severity: critical
@@ -198,7 +200,9 @@ spec:
 
         - alert: CheckoutServiceDown
           expr: |
-            kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="checkoutservice"} == 0
+            (kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="checkoutservice"} == 0)
+            or
+            (kube_deployment_spec_replicas{namespace="webapps-dev", deployment="checkoutservice"} == 0)
           for: 1m
           labels:
             severity: critical
@@ -209,7 +213,9 @@ spec:
 
         - alert: CartServiceDown
           expr: |
-            kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="cartservice"} == 0
+            (kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="cartservice"} == 0)
+            or
+            (kube_deployment_spec_replicas{namespace="webapps-dev", deployment="cartservice"} == 0)
           for: 1m
           labels:
             severity: critical
@@ -220,7 +226,9 @@ spec:
 
         - alert: PaymentServiceDown
           expr: |
-            kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="paymentservice"} == 0
+            (kube_deployment_status_ready_replicas{namespace="webapps-dev", deployment="paymentservice"} == 0)
+            or
+            (kube_deployment_spec_replicas{namespace="webapps-dev", deployment="paymentservice"} == 0)
           for: 1m
           labels:
             severity: critical
