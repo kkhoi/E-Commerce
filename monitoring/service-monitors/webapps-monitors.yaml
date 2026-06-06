@@ -13,7 +13,7 @@ metadata:
 spec:
   namespaceSelector:
     matchNames:
-      - webapps
+      - webapps-dev
   selector:
     matchLabels: {}  # Match all services in webapps namespace
   endpoints:
@@ -41,7 +41,7 @@ metadata:
 spec:
   namespaceSelector:
     matchNames:
-      - webapps
+      - webapps-dev
   selector:
     matchLabels: {}
   podMetricsEndpoints:
@@ -63,7 +63,7 @@ metadata:
 spec:
   namespaceSelector:
     matchNames:
-      - webapps
+      - webapps-dev
   selector:
     matchLabels:
       app: redis-cart

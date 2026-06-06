@@ -107,7 +107,7 @@ alertmanager:
           receiver: 'critical-receiver'
           repeat_interval: 1h
         - match:
-            namespace: webapps
+            namespace: webapps-dev
           receiver: 'webapps-receiver'
           repeat_interval: 2h
     receivers:
