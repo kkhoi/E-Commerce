@@ -18,124 +18,6 @@ resource "aws_vpc" "eks_vpc" {
   tags = {
     Name = "eks-vpc-${local.app_name}"
   }
-
-  # Clean up residual AWS-managed resources (ELBs, ENIs, SGs) left behind
-  # by EKS/Kubernetes before VPC deletion to avoid DependencyViolation errors.
-  provisioner "local-exec" {
-    when    = destroy
-    command = <<-EOT
-      echo "=== Cleaning up residual resources in VPC ${self.id} ==="
-
-      # 1. Delete Classic Load Balancers created by K8s Services
-      echo "Checking for Classic Load Balancers..."
-      ELBS=$(aws elb describe-load-balancers \
-        --query "LoadBalancerDescriptions[?VPCId=='${self.id}'].LoadBalancerName" \
-        --output text 2>/dev/null || true)
-      for elb in $ELBS; do
-        [ -z "$elb" ] || [ "$elb" = "None" ] && continue
-        echo "Deleting Classic ELB: $elb"
-        aws elb delete-load-balancer --load-balancer-name "$elb" 2>/dev/null || true
-      done
-
-      # 2. Delete ALB/NLB Load Balancers
-      echo "Checking for ALB/NLB Load Balancers..."
-      ALB_ARNS=$(aws elbv2 describe-load-balancers \
-        --query "LoadBalancers[?VpcId=='${self.id}'].LoadBalancerArn" \
-        --output text 2>/dev/null || true)
-      for arn in $ALB_ARNS; do
-        [ -z "$arn" ] || [ "$arn" = "None" ] && continue
-        echo "Deleting ALB/NLB: $arn"
-        aws elbv2 delete-load-balancer --load-balancer-arn "$arn" 2>/dev/null || true
-      done
-
-      # Wait for LB deletion to propagate
-      echo "Waiting 60s for load balancer cleanup..."
-      sleep 60
-
-      # 3. Detach and delete lingering ENIs
-      echo "Cleaning up ENIs..."
-      ENIS=$(aws ec2 describe-network-interfaces \
-        --filters Name=vpc-id,Values=${self.id} \
-        --query 'NetworkInterfaces[].NetworkInterfaceId' \
-        --output text 2>/dev/null || true)
-      for eni in $ENIS; do
-        [ -z "$eni" ] || [ "$eni" = "None" ] && continue
-        echo "Processing ENI: $eni"
-        ATTACH_ID=$(aws ec2 describe-network-interfaces \
-          --network-interface-ids "$eni" \
-          --query 'NetworkInterfaces[0].Attachment.AttachmentId' \
-          --output text 2>/dev/null || true)
-        if [ -n "$ATTACH_ID" ] && [ "$ATTACH_ID" != "None" ]; then
-          aws ec2 detach-network-interface --attachment-id "$ATTACH_ID" --force 2>/dev/null || true
-          sleep 5
-        fi
-        aws ec2 delete-network-interface --network-interface-id "$eni" 2>/dev/null || true
-      done
-
-      # 4. Delete non-default Security Groups
-      echo "Cleaning up Security Groups..."
-      SGS=$(aws ec2 describe-security-groups \
-        --filters Name=vpc-id,Values=${self.id} \
-        --query "SecurityGroups[?GroupName!='default'].GroupId" \
-        --output text 2>/dev/null || true)
-      for sg in $SGS; do
-        [ -z "$sg" ] || [ "$sg" = "None" ] && continue
-        echo "Deleting SG: $sg"
-        aws ec2 revoke-security-group-ingress --group-id "$sg" \
-          --ip-permissions "$(aws ec2 describe-security-groups --group-ids "$sg" \
-          --query 'SecurityGroups[0].IpPermissions' --output json 2>/dev/null)" 2>/dev/null || true
-        aws ec2 revoke-security-group-egress --group-id "$sg" \
-          --ip-permissions "$(aws ec2 describe-security-groups --group-ids "$sg" \
-          --query 'SecurityGroups[0].IpPermissionsEgress' --output json 2>/dev/null)" 2>/dev/null || true
-        aws ec2 delete-security-group --group-id "$sg" 2>/dev/null || true
-      done
-
-      # 5. Detach and delete remaining Internet Gateways
-      echo "Cleaning up Internet Gateways..."
-      IGWS=$(aws ec2 describe-internet-gateways \
-        --filters Name=attachment.vpc-id,Values=${self.id} \
-        --query 'InternetGateways[].InternetGatewayId' \
-        --output text 2>/dev/null || true)
-      for igw in $IGWS; do
-        [ -z "$igw" ] || [ "$igw" = "None" ] && continue
-        echo "Detaching and deleting IGW: $igw"
-        aws ec2 detach-internet-gateway --internet-gateway-id "$igw" --vpc-id "${self.id}" 2>/dev/null || true
-        aws ec2 delete-internet-gateway --internet-gateway-id "$igw" 2>/dev/null || true
-      done
-
-      # 6. Delete remaining subnets
-      echo "Cleaning up subnets..."
-      SUBNETS=$(aws ec2 describe-subnets \
-        --filters Name=vpc-id,Values=${self.id} \
-        --query 'Subnets[].SubnetId' \
-        --output text 2>/dev/null || true)
-      for subnet in $SUBNETS; do
-        [ -z "$subnet" ] || [ "$subnet" = "None" ] && continue
-        echo "Deleting subnet: $subnet"
-        aws ec2 delete-subnet --subnet-id "$subnet" 2>/dev/null || true
-      done
-
-      # 7. Delete non-main route tables
-      echo "Cleaning up route tables..."
-      RTS=$(aws ec2 describe-route-tables \
-        --filters Name=vpc-id,Values=${self.id} \
-        --query "RouteTables[].RouteTableId" \
-        --output text 2>/dev/null || true)
-      for rt in $RTS; do
-        [ -z "$rt" ] || [ "$rt" = "None" ] && continue
-        ASSOCS=$(aws ec2 describe-route-tables --route-table-ids "$rt" \
-          --query 'RouteTables[0].Associations[?!Main].RouteTableAssociationId' \
-          --output text 2>/dev/null || true)
-        for assoc in $ASSOCS; do
-          [ -z "$assoc" ] || [ "$assoc" = "None" ] && continue
-          aws ec2 disassociate-route-table --association-id "$assoc" 2>/dev/null || true
-        done
-        aws ec2 delete-route-table --route-table-id "$rt" 2>/dev/null || true
-      done
-
-      echo "=== VPC cleanup complete ==="
-    EOT
-  }
 }
 
 resource "aws_subnet" "eks_subnet" {
@@ -179,6 +61,93 @@ resource "aws_route_table_association" "eks_route_table_association" {
   route_table_id = aws_route_table.eks_route_table.id
 }
 
+# Cleanup residual AWS resources (ENIs, ELBs, SGs) left by EKS/K8s.
+# Destroy order: EKS Node Group → EKS Cluster → this cleanup → Subnet/IGW → VPC
+resource "null_resource" "cleanup_eks_residual" {
+  depends_on = [
+    aws_subnet.eks_subnet,
+    aws_internet_gateway.eks_igw,
+  ]
+
+  triggers = {
+    vpc_id = aws_vpc.eks_vpc.id
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = <<-EOT
+      echo "=== Waiting for EKS resources to be fully released ==="
+      VPC_ID="${self.triggers.vpc_id}"
+
+      # Delete load balancers created by K8s Services
+      echo "Cleaning up load balancers..."
+      ELBS=$(aws elb describe-load-balancers \
+        --query "LoadBalancerDescriptions[?VPCId=='$VPC_ID'].LoadBalancerName" \
+        --output text 2>/dev/null || true)
+      for elb in $ELBS; do
+        [ -z "$elb" ] || [ "$elb" = "None" ] && continue
+        echo "Deleting Classic ELB: $elb"
+        aws elb delete-load-balancer --load-balancer-name "$elb" 2>/dev/null || true
+      done
+
+      ALB_ARNS=$(aws elbv2 describe-load-balancers \
+        --query "LoadBalancers[?VpcId=='$VPC_ID'].LoadBalancerArn" \
+        --output text 2>/dev/null || true)
+      for arn in $ALB_ARNS; do
+        [ -z "$arn" ] || [ "$arn" = "None" ] && continue
+        echo "Deleting ALB/NLB: $arn"
+        aws elbv2 delete-load-balancer --load-balancer-arn "$arn" 2>/dev/null || true
+      done
+
+      # Wait and retry loop for ENI cleanup
+      echo "Waiting for ENIs to be released..."
+      for i in $(seq 1 12); do
+        ENIS=$(aws ec2 describe-network-interfaces \
+          --filters Name=vpc-id,Values=$VPC_ID \
+          --query 'NetworkInterfaces[].NetworkInterfaceId' \
+          --output text 2>/dev/null || true)
+        if [ -z "$ENIS" ] || [ "$ENIS" = "None" ]; then
+          echo "All ENIs cleaned up"
+          break
+        fi
+        echo "Attempt $i/12: Found lingering ENIs, cleaning up..."
+        for eni in $ENIS; do
+          [ -z "$eni" ] || [ "$eni" = "None" ] && continue
+          ATTACH_ID=$(aws ec2 describe-network-interfaces \
+            --network-interface-ids "$eni" \
+            --query 'NetworkInterfaces[0].Attachment.AttachmentId' \
+            --output text 2>/dev/null || true)
+          if [ -n "$ATTACH_ID" ] && [ "$ATTACH_ID" != "None" ]; then
+            aws ec2 detach-network-interface --attachment-id "$ATTACH_ID" --force 2>/dev/null || true
+          fi
+          aws ec2 delete-network-interface --network-interface-id "$eni" 2>/dev/null || true
+        done
+        sleep 15
+      done
+
+      # Delete non-default security groups
+      echo "Cleaning up security groups..."
+      SGS=$(aws ec2 describe-security-groups \
+        --filters Name=vpc-id,Values=$VPC_ID \
+        --query "SecurityGroups[?GroupName!='default'].GroupId" \
+        --output text 2>/dev/null || true)
+      for sg in $SGS; do
+        [ -z "$sg" ] || [ "$sg" = "None" ] && continue
+        echo "Deleting SG: $sg"
+        aws ec2 revoke-security-group-ingress --group-id "$sg" \
+          --ip-permissions "$(aws ec2 describe-security-groups --group-ids "$sg" \
+          --query 'SecurityGroups[0].IpPermissions' --output json 2>/dev/null)" 2>/dev/null || true
+        aws ec2 revoke-security-group-egress --group-id "$sg" \
+          --ip-permissions "$(aws ec2 describe-security-groups --group-ids "$sg" \
+          --query 'SecurityGroups[0].IpPermissionsEgress' --output json 2>/dev/null)" 2>/dev/null || true
+        aws ec2 delete-security-group --group-id "$sg" 2>/dev/null || true
+      done
+
+      echo "=== Cleanup complete ==="
+    EOT
+  }
+}
+
 resource "aws_eks_cluster" "eks_cluster" {
   name     = var.cluster_name
   role_arn = aws_iam_role.eks_cluster_role.arn
@@ -190,6 +159,7 @@ resource "aws_eks_cluster" "eks_cluster" {
 
   depends_on = [
     aws_iam_role_policy_attachment.eks_cluster_role_policy,
+    null_resource.cleanup_eks_residual,
   ]
 }
 
