@@ -41,43 +41,43 @@ serviceMonitor:
   targets:
     # Frontend HTTP health check
     - name: frontend-healthz
-      url: http://frontend.webapps.svc:80/_healthz
+      url: http://frontend.webapps-dev.svc:80/_healthz
       module: http_healthz
     # Frontend external LoadBalancer
     - name: frontend-external
-      url: http://frontend-external.webapps.svc:80
+      url: http://frontend-external.webapps-dev.svc:80
       module: http_2xx
     # Redis TCP check
     - name: redis-cart
-      url: redis-cart.webapps.svc:6379
+      url: redis-cart.webapps-dev.svc:6379
       module: tcp_connect
     # gRPC services
     - name: cartservice-grpc
-      url: cartservice.webapps.svc:7070
+      url: cartservice.webapps-dev.svc:7070
       module: grpc
     - name: adservice-grpc
-      url: adservice.webapps.svc:9555
+      url: adservice.webapps-dev.svc:9555
       module: grpc
     - name: checkoutservice-grpc
-      url: checkoutservice.webapps.svc:5050
+      url: checkoutservice.webapps-dev.svc:5050
       module: grpc
     - name: currencyservice-grpc
-      url: currencyservice.webapps.svc:7000
+      url: currencyservice.webapps-dev.svc:7000
       module: grpc
     - name: emailservice-grpc
-      url: emailservice.webapps.svc:5000
+      url: emailservice.webapps-dev.svc:5000
       module: grpc
     - name: paymentservice-grpc
-      url: paymentservice.webapps.svc:50051
+      url: paymentservice.webapps-dev.svc:50051
       module: grpc
     - name: productcatalogservice-grpc
-      url: productcatalogservice.webapps.svc:3550
+      url: productcatalogservice.webapps-dev.svc:3550
       module: grpc
     - name: recommendationservice-grpc
-      url: recommendationservice.webapps.svc:8080
+      url: recommendationservice.webapps-dev.svc:8080
       module: grpc
     - name: shippingservice-grpc
-      url: shippingservice.webapps.svc:50051
+      url: shippingservice.webapps-dev.svc:50051
       module: grpc
 
 resources:
