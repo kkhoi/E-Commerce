@@ -15,11 +15,15 @@ pipeline {
             choices: ['install', 'uninstall'],
             description: 'Install or uninstall ArgoCD'
         )
+        string(name: 'CLUSTER_NAME',  defaultValue: 'shoppingapp-dev', description: 'EKS cluster name')
+        string(name: 'AWS_REGION',    defaultValue: 'ap-southeast-1',   description: 'AWS region')
+        string(name: 'APP_NAMESPACE', defaultValue: 'webapps-dev',      description: 'Application namespace ArgoCD will deploy into')
     }
 
     environment {
         NAMESPACE = 'argocd'
         ARGOCD_VERSION = 'stable'
+        AWS_DEFAULT_REGION = "${params.AWS_REGION}"
     }
 
     stages {
@@ -29,18 +33,14 @@ pipeline {
             }
         }
 
-        stage('Connect to EKS') {
+        stage('Configure kubectl') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh 'kubectl cluster-info'
-                }
+                sh '''#!/bin/bash
+                    set -euo pipefail
+                    aws sts get-caller-identity
+                    aws eks update-kubeconfig --name "${CLUSTER_NAME}" --region "${AWS_REGION}"
+                    kubectl cluster-info
+                '''
             }
         }
 
@@ -49,16 +49,7 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh 'kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -'
-                }
+                sh 'kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -'
             }
         }
 
@@ -67,27 +58,18 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        set -euo pipefail
+                sh '''#!/bin/bash
+                    set -euo pipefail
 
-                        echo "Installing ArgoCD..."
-                        kubectl apply -n argocd --server-side --force-conflicts \
-                            -f https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml
+                    echo "Installing ArgoCD..."
+                    kubectl apply -n argocd --server-side --force-conflicts \
+                        -f https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml
 
-                        echo "Waiting for ArgoCD server to be ready..."
-                        kubectl rollout status deployment/argocd-server -n argocd --timeout=300s
-                        kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=300s
-                        kubectl rollout status deployment/argocd-applicationset-controller -n argocd --timeout=300s
-                    '''
-                }
+                    echo "Waiting for ArgoCD server to be ready..."
+                    kubectl rollout status deployment/argocd-server -n argocd --timeout=300s
+                    kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=300s
+                    kubectl rollout status deployment/argocd-applicationset-controller -n argocd --timeout=300s
+                '''
             }
         }
 
@@ -96,22 +78,13 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        set -euo pipefail
+                sh '''#!/bin/bash
+                    set -euo pipefail
 
-                        echo "Patching argocd-server to LoadBalancer..."
-                        kubectl patch svc argocd-server -n argocd \
-                            -p '{"spec": {"type": "LoadBalancer"}}'
-                    '''
-                }
+                    echo "Patching argocd-server to LoadBalancer..."
+                    kubectl patch svc argocd-server -n argocd \
+                        -p '{"spec": {"type": "LoadBalancer"}}'
+                '''
             }
         }
 
@@ -120,24 +93,16 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    withCredentials([usernamePassword(
-                        credentialsId: 'github-dxc',
-                        usernameVariable: 'GIT_USERNAME',
-                        passwordVariable: 'GIT_TOKEN'
-                    )]) {
-                        sh '''#!/bin/bash
-                            set -euo pipefail
+                withCredentials([usernamePassword(
+                    credentialsId: 'github-dxc',
+                    usernameVariable: 'GIT_USERNAME',
+                    passwordVariable: 'GIT_TOKEN'
+                )]) {
+                    sh '''#!/bin/bash
+                        set -euo pipefail
 
-                            echo "Configuring ArgoCD repo credentials..."
-                            kubectl apply -n argocd -f - <<EOF
+                        echo "Configuring ArgoCD repo credentials..."
+                        kubectl apply -n argocd -f - <<EOF
 apiVersion: v1
 kind: Secret
 metadata:
@@ -152,13 +117,12 @@ stringData:
   password: ${GIT_TOKEN}
 EOF
 
-                            echo "Creating namespace..."
-                            kubectl create namespace webapps-dev --dry-run=client -o yaml | kubectl apply -f -
+                        echo "Creating namespace ${APP_NAMESPACE}..."
+                        kubectl create namespace "${APP_NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
-                            echo "Deploying ArgoCD Application..."
-                            kubectl apply -f argocd/application.yaml
-                        '''
-                    }
+                        echo "Deploying ArgoCD Application..."
+                        kubectl apply -f argocd/application.yaml
+                    '''
                 }
             }
         }
@@ -168,54 +132,36 @@ EOF
                 expression { params.ACTION == 'uninstall' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        echo "Removing ArgoCD Application..."
-                        kubectl delete -f argocd/application.yaml || true
+                sh '''#!/bin/bash
+                    echo "Removing ArgoCD Application..."
+                    kubectl delete -f argocd/application.yaml || true
 
-                        echo "Uninstalling ArgoCD..."
-                        kubectl delete -n argocd \
-                            -f https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml || true
+                    echo "Uninstalling ArgoCD..."
+                    kubectl delete -n argocd \
+                        -f https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml || true
 
-                        echo "Deleting namespace..."
-                        kubectl delete namespace argocd || true
+                    echo "Deleting namespace..."
+                    kubectl delete namespace argocd || true
 
-                        echo "ArgoCD removed."
-                    '''
-                }
+                    echo "ArgoCD removed."
+                '''
             }
         }
 
         stage('Verify') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'argocd',
-                    serverUrl: 'https://99E27672704C06F0A8891C48742373B8.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        echo "=== Pods ==="
-                        kubectl get pods -n argocd
+                sh '''#!/bin/bash
+                    echo "=== Pods ==="
+                    kubectl get pods -n argocd
 
-                        echo ""
-                        echo "=== Services ==="
-                        kubectl get svc -n argocd
+                    echo ""
+                    echo "=== Services ==="
+                    kubectl get svc -n argocd
 
-                        echo ""
-                        echo "=== ArgoCD Applications ==="
-                        kubectl get applications -n argocd || true
-                    '''
-                }
+                    echo ""
+                    echo "=== ArgoCD Applications ==="
+                    kubectl get applications -n argocd || true
+                '''
             }
         }
     }

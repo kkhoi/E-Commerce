@@ -6,8 +6,8 @@
 #   1. kube-prometheus-stack (Prometheus + Grafana + AlertManager + kube-state-metrics + node-exporter)
 #   2. Loki + Promtail (Log aggregation)
 #   3. Blackbox Exporter (Uptime/endpoint monitoring)
-#   4. PrometheusRules (Alert rules for webapps)
-#   5. ServiceMonitors (Metrics scraping for webapps)
+#   4. PrometheusRules (Alert rules for webapps-dev)
+#   5. ServiceMonitors (Metrics scraping for webapps-dev)
 #   6. Grafana Dashboards (Auto-loaded via ConfigMaps)
 # =============================================================================
 
@@ -50,13 +50,13 @@ preflight_checks() {
         exit 1
     fi
 
-    # Check webapps namespace exists
-    if ! kubectl get namespace webapps &> /dev/null; then
-        log_warn "Namespace 'webapps' not found. Make sure your application is deployed."
+    # Check webapps-dev namespace exists
+    if ! kubectl get namespace webapps-dev &> /dev/null; then
+        log_warn "Namespace 'webapps-dev' not found. Make sure your application is deployed."
     else
-        log_ok "Namespace 'webapps' exists"
-        PODS=$(kubectl get pods -n webapps --no-headers 2>/dev/null | wc -l)
-        log_info "Found ${PODS} pods in webapps namespace"
+        log_ok "Namespace 'webapps-dev' exists"
+        PODS=$(kubectl get pods -n webapps-dev --no-headers 2>/dev/null | wc -l)
+        log_info "Found ${PODS} pods in webapps-dev namespace"
     fi
 
     log_ok "Pre-flight checks passed"
@@ -207,8 +207,8 @@ print_summary() {
     echo "  ✓ Blackbox Exporter  - Endpoint uptime monitoring (HTTP/gRPC/TCP)"
     echo ""
     echo "  Custom resources:"
-    echo "  ✓ PrometheusRules    - 15+ alert rules for webapps namespace"
-    echo "  ✓ ServiceMonitors    - Auto-scrape all webapps services"
+    echo "  ✓ PrometheusRules    - 15+ alert rules for webapps-dev namespace"
+    echo "  ✓ ServiceMonitors    - Auto-scrape all webapps-dev services"
     echo "  ✓ Grafana Dashboards - Webapps Overview + Endpoint Status"
     echo ""
     echo "  Grafana datasources (auto-configured):"

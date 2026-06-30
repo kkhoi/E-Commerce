@@ -115,7 +115,7 @@ data:
           "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
           "targets": [
             {
-              "expr": "count(ALERTS{namespace=\"webapps\", alertstate=\"firing\"}) OR vector(0)",
+              "expr": "count(ALERTS{namespace=\"webapps-dev\", alertstate=\"firing\"}) OR vector(0)",
               "legendFormat": "Firing"
             }
           ],

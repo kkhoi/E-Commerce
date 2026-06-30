@@ -13,3 +13,32 @@ resources:
 - recommendationservice.yml
 - shippingservice.yml
 - redis.yml
+
+# Single source of truth for image tags/digests. Bump tags here, not in the
+# per-service Deployment manifests. Prefer `newTag` + `digest` (digest wins)
+# for production overlays so the rollout is immutable.
+images:
+- name: khoi2010/adservice
+  newTag: "2"
+- name: khoi2010/cartservice
+  newTag: "2"
+- name: khoi2010/checkoutservice
+  newTag: "2"
+- name: khoi2010/currencyservice
+  newTag: "2"
+- name: khoi2010/emailservice
+  newTag: "2"
+- name: khoi2010/frontend
+  newTag: "2"
+- name: khoi2010/loadgenerator
+  newTag: "2"
+- name: khoi2010/paymentservice
+  newTag: "3"
+- name: khoi2010/productcatalogservice
+  newTag: "3"
+- name: khoi2010/recommendationservice
+  newTag: "3"
+- name: khoi2010/shippingservice
+  newTag: "3"
+- name: redis
+  newTag: alpine

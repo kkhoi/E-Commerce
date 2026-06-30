@@ -15,10 +15,13 @@ pipeline {
             choices: ['install', 'uninstall'],
             description: 'Install or uninstall the monitoring stack'
         )
+        string(name: 'CLUSTER_NAME', defaultValue: 'shoppingapp-dev', description: 'EKS cluster name')
+        string(name: 'AWS_REGION',   defaultValue: 'ap-southeast-1',   description: 'AWS region')
     }
 
     environment {
         NAMESPACE = 'monitoring'
+        AWS_DEFAULT_REGION = "${params.AWS_REGION}"
     }
 
     stages {
@@ -28,18 +31,14 @@ pipeline {
             }
         }
 
-        stage('Connect to EKS') {
+        stage('Configure kubectl') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh 'kubectl cluster-info'
-                }
+                sh '''#!/bin/bash
+                    set -euo pipefail
+                    aws sts get-caller-identity
+                    aws eks update-kubeconfig --name "${CLUSTER_NAME}" --region "${AWS_REGION}"
+                    kubectl cluster-info
+                '''
             }
         }
 
@@ -70,16 +69,7 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh 'kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -'
-                }
+                sh 'kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -'
             }
         }
 
@@ -88,27 +78,18 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        # Clean up any stuck hook jobs from previous runs
-                        kubectl delete jobs -n monitoring -l app.kubernetes.io/managed-by=Helm --ignore-not-found=true
+                sh '''#!/bin/bash
+                    # Clean up any stuck hook jobs from previous runs
+                    kubectl delete jobs -n monitoring -l app.kubernetes.io/managed-by=Helm --ignore-not-found=true
 
-                        helm upgrade --install kube-prometheus-stack \
-                            prometheus-community/kube-prometheus-stack \
-                            --namespace monitoring \
-                            --values monitoring/helm-values/kube-prometheus-stack-values.yaml \
-                            --timeout 10m \
-                            --wait \
-                            --cleanup-on-fail
-                    '''
-                }
+                    helm upgrade --install kube-prometheus-stack \
+                        prometheus-community/kube-prometheus-stack \
+                        --namespace monitoring \
+                        --values monitoring/helm-values/kube-prometheus-stack-values.yaml \
+                        --timeout 10m \
+                        --wait \
+                        --cleanup-on-fail
+                '''
             }
         }
 
@@ -117,23 +98,14 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        helm upgrade --install loki-stack \
-                            grafana/loki-stack \
-                            --namespace monitoring \
-                            --values monitoring/helm-values/loki-stack-values.yaml \
-                            --timeout 10m \
-                            --wait
-                    '''
-                }
+                sh '''#!/bin/bash
+                    helm upgrade --install loki-stack \
+                        grafana/loki-stack \
+                        --namespace monitoring \
+                        --values monitoring/helm-values/loki-stack-values.yaml \
+                        --timeout 10m \
+                        --wait
+                '''
             }
         }
 
@@ -142,22 +114,13 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        helm upgrade --install blackbox-exporter \
-                            prometheus-community/prometheus-blackbox-exporter \
-                            --namespace monitoring \
-                            --values monitoring/helm-values/blackbox-exporter-values.yaml \
-                            --timeout 10m
-                    '''
-                }
+                sh '''#!/bin/bash
+                    helm upgrade --install blackbox-exporter \
+                        prometheus-community/prometheus-blackbox-exporter \
+                        --namespace monitoring \
+                        --values monitoring/helm-values/blackbox-exporter-values.yaml \
+                        --timeout 10m
+                '''
             }
         }
 
@@ -166,25 +129,16 @@ pipeline {
                 expression { params.ACTION == 'install' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        echo "Applying PrometheusRules..."
-                        kubectl apply -f monitoring/alerts/
+                sh '''#!/bin/bash
+                    echo "Applying PrometheusRules..."
+                    kubectl apply -f monitoring/alerts/
 
-                        echo "Applying ServiceMonitors..."
-                        kubectl apply -f monitoring/service-monitors/
+                    echo "Applying ServiceMonitors..."
+                    kubectl apply -f monitoring/service-monitors/
 
-                        echo "Applying Grafana Dashboards..."
-                        kubectl apply -f monitoring/dashboards/
-                    '''
-                }
+                    echo "Applying Grafana Dashboards..."
+                    kubectl apply -f monitoring/dashboards/
+                '''
             }
         }
 
@@ -193,58 +147,40 @@ pipeline {
                 expression { params.ACTION == 'uninstall' }
             }
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        echo "Removing custom resources..."
-                        kubectl delete -f monitoring/dashboards/ || true
-                        kubectl delete -f monitoring/service-monitors/ || true
-                        kubectl delete -f monitoring/alerts/ || true
+                sh '''#!/bin/bash
+                    echo "Removing custom resources..."
+                    kubectl delete -f monitoring/dashboards/ || true
+                    kubectl delete -f monitoring/service-monitors/ || true
+                    kubectl delete -f monitoring/alerts/ || true
 
-                        echo "Uninstalling Blackbox Exporter..."
-                        helm uninstall blackbox-exporter -n monitoring || true
+                    echo "Uninstalling Blackbox Exporter..."
+                    helm uninstall blackbox-exporter -n monitoring || true
 
-                        echo "Uninstalling Loki Stack..."
-                        helm uninstall loki-stack -n monitoring || true
+                    echo "Uninstalling Loki Stack..."
+                    helm uninstall loki-stack -n monitoring || true
 
-                        echo "Uninstalling kube-prometheus-stack..."
-                        helm uninstall kube-prometheus-stack -n monitoring || true
+                    echo "Uninstalling kube-prometheus-stack..."
+                    helm uninstall kube-prometheus-stack -n monitoring || true
 
-                        echo "Monitoring stack removed."
-                    '''
-                }
+                    echo "Monitoring stack removed."
+                '''
             }
         }
 
         stage('Verify') {
             steps {
-                withKubeCredentials(kubectlCredentials: [[
-                    caCertificate: '',
-                    clusterName: 'shoppingapp-dev',
-                    contextName: '',
-                    credentialsId: 'eks',
-                    namespace: 'monitoring',
-                    serverUrl: 'https://DA7518E0A64BAB25631B1E5536FCB2C0.gr7.ap-southeast-1.eks.amazonaws.com'
-                ]]) {
-                    sh '''#!/bin/bash
-                        echo "=== Pods ==="
-                        kubectl get pods -n monitoring
+                sh '''#!/bin/bash
+                    echo "=== Pods ==="
+                    kubectl get pods -n monitoring
 
-                        echo ""
-                        echo "=== Services ==="
-                        kubectl get svc -n monitoring
+                    echo ""
+                    echo "=== Services ==="
+                    kubectl get svc -n monitoring
 
-                        echo ""
-                        echo "=== Helm Releases ==="
-                        helm list -n monitoring
-                    '''
-                }
+                    echo ""
+                    echo "=== Helm Releases ==="
+                    helm list -n monitoring
+                '''
             }
         }
     }

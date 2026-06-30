@@ -43,14 +43,14 @@ prometheus:
         cpu: 1000m
         memory: 2Gi
 
-    # Scrape webapps namespace
+    # Scrape webapps-dev namespace
     additionalScrapeConfigs:
       - job_name: 'webapps-pods'
         kubernetes_sd_configs:
           - role: pod
             namespaces:
               names:
-                - webapps
+                - webapps-dev
         relabel_configs:
           - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
             action: keep
