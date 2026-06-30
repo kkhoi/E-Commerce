@@ -40,10 +40,13 @@ pipeline {
                         git clone --branch main --single-branch ${GIT_REPO} main-repo
                         cd main-repo
 
-                        MANIFEST="kustomize/base/${SERVICE_NAME}.yml"
-                        [ ! -f "${MANIFEST}" ] && MANIFEST="kustomize/base/${SERVICE_NAME}.yaml"
-
-                        sed -i "s|image: ${IMAGE_NAME}:.*|image: ${IMAGE_NAME}:${IMAGE_TAG}|g" "${MANIFEST}"
+                        # Update the centralized images: transformer in kustomization.yml.
+                        # Per-service Deployment YAMLs still carry a tag, but kustomize
+                        # overrides it from the images: block at render time, so this is
+                        # the only place that needs to change for a release.
+                        MANIFEST="kustomize/base/kustomization.yml"
+                        ESCAPED_NAME=$(printf '%s' "${IMAGE_NAME}" | sed 's|/|\\/|g')
+                        sed -i "/^- name: ${ESCAPED_NAME}$/{n;s|newTag:.*|newTag: \"${IMAGE_TAG}\"|;}" "${MANIFEST}"
 
                         git config user.email "jenkins@ci.local"
                         git config user.name "Jenkins CI"
