@@ -35,6 +35,8 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 
 Each layer is driven by a dedicated `Jenkinsfile.*`.
 
+The per-service branches (`frontend`, `adservice`, `cartservice`, etc.) now use a Jenkins Shared Library entrypoint at [vars/buildServicePipeline.groovy](c:\Users\knguyen308\Documents\MY-PROJECT\E-Commerce\vars\buildServicePipeline.groovy) instead of carrying the full Docker build/push/update pipeline inline.
+
 ## 🔧 Setup & Installation
 
 ### Prerequisites
@@ -43,7 +45,22 @@ Each layer is driven by a dedicated `Jenkinsfile.*`.
 - Jenkins controller + agent (label `agent3`) with AWS credentials (instance profile or shared creds permitting `eks:DescribeCluster` + `sts:GetCallerIdentity`), `kubectl`, `terraform`, `helm` installed
 - Jenkins credentials configured:
   - `github-dxc` — username/password (or PAT) for the GitHub Enterprise repo (used by `Jenkinsfile.argocd`)
+- Jenkins Global Shared Library configured:
+  - Name: `e-commerce-shared`
+  - Default version: `main`
+  - Source: this same repository (`https://github.dxc.com/knguyen308/E-Commerce.git`)
 - An S3 bucket for Terraform remote state (referenced by the backend `.hcl` files)
+
+Service branches call the library with a minimal wrapper like this:
+
+```groovy
+@Library('e-commerce-shared@main') _
+
+buildServicePipeline(
+    serviceName: 'frontend',
+    buildContext: 'frontend/.'
+)
+```
 
 ### 1. Provision EKS Cluster
 
