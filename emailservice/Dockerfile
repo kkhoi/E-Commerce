@@ -30,6 +30,9 @@ ENV PYTHONUNBUFFERED=1
 # Enable Profiler
 ENV ENABLE_PROFILER=1
 
+LABEL org.opencontainers.image.title="emailservice" \
+      org.opencontainers.image.source="https://github.dxc.com/knguyen308/E-Commerce"
+
 RUN apk update \
     && apk add --no-cache libstdc++ \
     && rm -rf /var/cache/apk/*
