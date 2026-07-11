@@ -8,6 +8,6 @@ node_group_name = "shoppingapp-dev-ng"
 # for the ~12-service Online Boutique. t3.medium gives 17 pods/node, 2 vCPU, 4GB.
 instance_types  = ["t3.medium"]
 
-node_desired_size = 3
-node_max_size     = 4
-node_min_size     = 3
+node_desired_size = 1
+node_max_size     = 3
+node_min_size     = 1
