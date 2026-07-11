@@ -62,8 +62,16 @@ def call(Map config = [:]) {
                             git clone --branch main --single-branch "${GIT_REPO}" main-repo
                             cd main-repo
 
-                            ESCAPED_NAME=$(printf '%s' "${IMAGE_NAME}" | sed 's|/|\\/|g')
-                            sed -i "/^- name: ${ESCAPED_NAME}$/{n;s|newTag:.*|newTag: \"${BUILD_NUMBER}\"|;}" "${MANIFEST_PATH}"
+                            awk -v image_name="${IMAGE_NAME}" -v image_tag="${BUILD_NUMBER}" '
+                                $0 == "- name: " image_name {
+                                    print
+                                    getline
+                                    print "  newTag: \"" image_tag "\""
+                                    next
+                                }
+                                { print }
+                            ' "${MANIFEST_PATH}" > "${MANIFEST_PATH}.tmp"
+                            mv "${MANIFEST_PATH}.tmp" "${MANIFEST_PATH}"
 
                             git config user.email "jenkins@ci.local"
                             git config user.name "Jenkins CI"
