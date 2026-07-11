@@ -91,6 +91,12 @@ def call(Map config = [:]) {
 
         post {
             always {
+                sh '''#!/bin/bash
+                    set +e
+                    docker image rm "${IMAGE_NAME}:${BUILD_NUMBER}" "${IMAGE_NAME}:latest" >/dev/null 2>&1 || true
+                    docker image prune -af >/dev/null 2>&1 || true
+                    docker builder prune -af >/dev/null 2>&1 || true
+                '''
                 deleteDir()
             }
         }
