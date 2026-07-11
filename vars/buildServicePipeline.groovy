@@ -62,16 +62,22 @@ def call(Map config = [:]) {
                             git clone --branch main --single-branch "${GIT_REPO}" main-repo
                             cd main-repo
 
-                            awk -v image_name="${IMAGE_NAME}" -v image_tag="${BUILD_NUMBER}" '
+                            awk -v image_name="${IMAGE_NAME}" -v image_tag="${BUILD_NUMBER}" -v q='"' '
                                 $0 == "- name: " image_name {
                                     print
                                     getline
-                                    print "  newTag: \"" image_tag "\""
+                                    print "  newTag: " q image_tag q
                                     next
                                 }
                                 { print }
                             ' "${MANIFEST_PATH}" > "${MANIFEST_PATH}.tmp"
                             mv "${MANIFEST_PATH}.tmp" "${MANIFEST_PATH}"
+
+                            # Guard: fail early if the tag was not substituted correctly
+                            if ! grep -q "  newTag: \\"${BUILD_NUMBER}\\"" "${MANIFEST_PATH}"; then
+                                echo "ERROR: failed to write newTag ${BUILD_NUMBER} for ${IMAGE_NAME}"
+                                exit 1
+                            fi
 
                             git config user.email "jenkins@ci.local"
                             git config user.name "Jenkins CI"

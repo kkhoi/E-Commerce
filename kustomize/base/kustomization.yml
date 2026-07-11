@@ -20,7 +20,7 @@ resources:
 # for production overlays so the rollout is immutable.
 images:
 - name: khoi2010/adservice
-  newTag:  image_tag 
+  newTag: "6"
 - name: khoi2010/cartservice
   newTag: "5"
 - name: khoi2010/checkoutservice
@@ -30,7 +30,7 @@ images:
 - name: khoi2010/emailservice
   newTag: "2"
 - name: khoi2010/frontend
-  newTag:  image_tag 
+  newTag: "6"
 - name: khoi2010/loadgenerator
   newTag: "2"
 - name: khoi2010/paymentservice
