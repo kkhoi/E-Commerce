@@ -18,27 +18,27 @@ resources:
 # per-service Deployment manifests. Prefer `newTag` + `digest` (digest wins)
 # for production overlays so the rollout is immutable.
 images:
-- name: khoi2010/adservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/cartservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/checkoutservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/currencyservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/emailservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/frontend
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/loadgenerator
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "2"
-- name: khoi2010/paymentservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "3"
-- name: khoi2010/productcatalogservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "3"
-- name: khoi2010/recommendationservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "3"
-- name: khoi2010/shippingservice
+artservice$/{n;s|newTag:.*|newTag: 5|;}
   newTag: "3"
 - name: redis
   newTag: alpine
