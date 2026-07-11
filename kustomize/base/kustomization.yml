@@ -30,7 +30,7 @@ images:
 - name: khoi2010/emailservice
   newTag: "2"
 - name: khoi2010/frontend
-  newTag: "2"
+  newTag:  image_tag 
 - name: khoi2010/loadgenerator
   newTag: "2"
 - name: khoi2010/paymentservice
