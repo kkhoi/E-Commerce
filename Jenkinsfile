@@ -29,6 +29,7 @@ pipeline {
             steps {
                 sh '''#!/bin/bash
                     set -euo pipefail
+                    kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
                     kubectl apply -k kustomize/base/
                     kubectl rollout status deployment/frontend -n "${NAMESPACE}" --timeout=120s
                     kubectl get svc -n "${NAMESPACE}"
