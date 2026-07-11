@@ -10,4 +10,4 @@ instance_types  = ["t3.medium"]
 
 node_desired_size = 3
 node_max_size     = 4
-node_min_size     = 2
+node_min_size     = 3
