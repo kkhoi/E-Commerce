@@ -30,7 +30,7 @@ pipeline {
                 sh '''#!/bin/bash
                     set -euo pipefail
                     kubectl apply -k kustomize/base/
-                    sleep 20
+                    kubectl rollout status deployment/frontend -n "${NAMESPACE}" --timeout=120s
                     kubectl get svc -n "${NAMESPACE}"
                 '''
             }
