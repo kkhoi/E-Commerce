@@ -31,7 +31,16 @@ pipeline {
                     set -euo pipefail
                     kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
                     kubectl apply -k kustomize/base/
-                    kubectl rollout status deployment/frontend -n "${NAMESPACE}" --timeout=120s
+
+                    if ! kubectl rollout status deployment/frontend -n "${NAMESPACE}" --timeout=120s; then
+                        echo "Frontend rollout timed out. Collecting diagnostics..."
+                        kubectl get pods -n "${NAMESPACE}" -o wide || true
+                        kubectl describe deployment/frontend -n "${NAMESPACE}" || true
+                        kubectl describe pods -n "${NAMESPACE}" -l app=frontend || true
+                        kubectl logs -n "${NAMESPACE}" -l app=frontend --tail=200 || true
+                        exit 1
+                    fi
+
                     kubectl get svc -n "${NAMESPACE}"
                 '''
             }
