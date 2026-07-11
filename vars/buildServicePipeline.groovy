@@ -22,11 +22,11 @@ def call(Map config = [:]) {
         }
 
         environment {
-            SERVICE_NAME = serviceName
-            IMAGE_NAME = imageName
-            BUILD_CONTEXT = buildContext
-            GIT_REPO = gitRepo
-            MANIFEST_PATH = manifestPath
+            SERVICE_NAME = "${serviceName}"
+            IMAGE_NAME = "${imageName}"
+            BUILD_CONTEXT = "${buildContext}"
+            GIT_REPO = "${gitRepo}"
+            MANIFEST_PATH = "${manifestPath}"
             PUSH_RETRY_COUNT = "${pushRetryCount}"
         }
 
