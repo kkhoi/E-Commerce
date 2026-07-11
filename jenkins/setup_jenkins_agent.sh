@@ -34,8 +34,8 @@ sudo install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 rm -f "eksctl_${PLATFORM}.tar.gz" /tmp/eksctl
 
 #terraform
-curl -fsSL "https://releases.hashicorp.com/terraform/1.8.5/terraform_1.8.5_linux_amd64.zip" -o /tmp/terraform.zip \
-  && unzip /tmp/terraform.zip -d /usr/local/bin/ \
+curl -fsSL "https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_linux_amd64.zip" -o /tmp/terraform.zip \
+  && sudo unzip /tmp/terraform.zip -d /usr/local/bin/ \
   && rm /tmp/terraform.zip
 
 sudo chmod 666 /var/run/docker.sock
