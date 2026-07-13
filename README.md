@@ -301,7 +301,7 @@ These are documented intentionally so they don't get rediscovered later:
 - **Single ArgoCD Application** — only `e-commerce` (dev) exists; the prod Application + cluster aren't wired up.
 - **Jenkins SA is `cluster-admin`** — see RBAC section.
 - **No persistence** for Prometheus / Loki / Grafana — `emptyDir` everywhere.
-- **AlertManager receivers** are stubs (commented out).
+- **AlertManager email/SMTP** is still stubbed (commented out) — the three Slack receivers are live (webhook mounted from the `alertmanager-slack` Secret).
 - **No NetworkPolicies, ResourceQuotas, or LimitRanges** on the app namespace.
 - **Image tags are mutable** (`khoi2010/<svc>:2` / `:3`) — centralized in [kustomize/base/kustomization.yml](kustomize/base/kustomization.yml) via the `images:` transformer (bump in one place), but still not SHA-pinned and no automatic image bumping (ArgoCD Image Updater not wired up yet).
 ## 🎥 Demo
@@ -361,6 +361,8 @@ Per-node view — pod CPU usage against the node's capacity / allocatable, with 
 Grafana **Explore** with the Loki datasource — `{namespace="webapps-dev"} |= "error"` surfacing a real checkout error with full structured context (request id, path, session):
 
 ![Loki logs in Grafana Explore](/images/loki_logs.png)
+
+### 🔔 Alerting
 
 The `webapps-dev` PrometheusRules loaded in the Prometheus UI — here `FrontendDown` is **FIRING** (critical, frontend has 0 ready pods):
 
