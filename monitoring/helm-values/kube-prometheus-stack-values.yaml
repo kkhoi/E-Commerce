@@ -107,19 +107,19 @@ alertmanager:
       # smtp_auth_password: 'your-app-password'
     route:
       group_by: ['alertname', 'namespace', 'severity']
-      group_wait: 30s
-      group_interval: 5m
-      repeat_interval: 4h
+      group_wait: 10s        # first notification for a new alert group
+      group_interval: 1m     # wait before notifying about new alerts added to a group
+      repeat_interval: 3m   # re-send a still-firing alert this often (default)
       receiver: 'default-receiver'
       routes:
         - match:
             severity: critical
           receiver: 'critical-receiver'
-          repeat_interval: 1h
+          repeat_interval: 1m
         - match:
             namespace: webapps-dev
           receiver: 'webapps-receiver'
-          repeat_interval: 2h
+          repeat_interval: 2m
     receivers:
       - name: 'default-receiver'
         slack_configs:
