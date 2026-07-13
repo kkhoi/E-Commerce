@@ -180,7 +180,7 @@ Username: `admin`
 
 Build `Jenkinsfile.argocd` with `ACTION = uninstall`.
 
-## �📊 Monitoring & Alerting
+## 📊 Monitoring & Alerting
 
 The monitoring stack is deployed via Jenkins pipeline ([Jenkinsfile.monitoring](Jenkinsfile.monitoring)) or manually with [monitoring/deploy.sh](monitoring/deploy.sh). Everything lands in the `monitoring` namespace.
 
