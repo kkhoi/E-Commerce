@@ -229,11 +229,27 @@ Default credentials: `admin` / `admin` — **change these before exposing extern
 
 ### Access Prometheus (port-forward only)
 
+Prometheus is not exposed externally (it stays `ClusterIP`), so reach it via port-forward.
+
+**From your local machine:**
+
 ```bash
 kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
 ```
 
 Open `http://localhost:9090`.
+
+**From a remote host (e.g. an EC2 Jenkins agent / bastion):** bind the forward to all interfaces so it's reachable off-box:
+
+```bash
+kubectl port-forward --address 0.0.0.0 -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
+```
+
+Then either open `http://<EC2_PUBLIC_IP>:9090` (requires opening port `9090` in the instance's security group — restrict the source to your IP), or, preferably, keep the plain `127.0.0.1` port-forward and reach it through an SSH tunnel from your laptop (no extra ports to open):
+
+```bash
+ssh -i <key.pem> -L 9090:localhost:9090 ubuntu@<EC2_PUBLIC_IP>   # then open http://localhost:9090
+```
 
 ### Enabling alert notifications
 
@@ -283,27 +299,69 @@ These are documented intentionally so they don't get rediscovered later:
 - **Image tags are mutable** (`khoi2010/<svc>:2` / `:3`) — centralized in [kustomize/base/kustomization.yml](kustomize/base/kustomization.yml) via the `images:` transformer (bump in one place), but still not SHA-pinned and no automatic image bumping (ArgoCD Image Updater not wired up yet).
 ## 🎥 Demo
 
-🛍️ Application Interface
+> Screenshots come from a live `shoppingapp-dev` deployment and follow the pipeline end-to-end: infrastructure → CI/CD → GitOps → app → observability. Commented-out image tags mark shots still being captured — drop a file with the matching name into [images/](images/) and uncomment.
 
-![Screenshot homepage](/images/app_home.png)
+### 🏗️ Infrastructure — Terraform → EKS
 
-![Screenshot cart](/images/order.png)
+EKS cluster `shoppingapp-dev` (Active) with its managed node group, provisioned by the Jenkins Terraform pipeline:
 
-🔄 CI/CD Pipeline
+<!-- ![EKS cluster and node group in AWS Console](/images/eks_cluster.png) -->
 
-![CI/CD Pipeline](/images/jenkins_pipeline.png)
+### 🔄 CI/CD — Jenkins
 
+A `buildServicePipeline` run on agent `agent3` — *Build & Tag → Push → Update Manifest on Main*:
 
-☸️ Kubernetes Workloads
+![Jenkins build pipeline](/images/jenkins_pipeline.png)
 
-![kubernetes pod svc](/images/pod_svc.png)
+The resulting auto-bump commit on `main` (`chore(<svc>): update image to N [skip ci]`), which ArgoCD then picks up:
 
+<!-- ![Automated image-bump commit on main](/images/git_autobump.png) -->
 
-📈 Monitoring Dashboard
+### 🚢 GitOps — ArgoCD
 
-![grafana cluster](/images/grafana_cluster.png)
+The `e-commerce` Application **Synced + Healthy**, with the full resource tree deployed into `webapps-dev`:
 
-![grafana node](/images/grafana_node.png)
+![ArgoCD application synced and healthy](/images/argocd_app.png)
 
-🔔 Alert Notification
+### 🛍️ Application — Online Boutique
+
+Storefront home page and cart / checkout flow (`frontend` exposed via a `LoadBalancer` Service):
+
+![Online Boutique home page](/images/app_home.png)
+
+![Cart and checkout](/images/app_cart.png)
+
+### 📈 Monitoring — Grafana Dashboards
+
+Custom **Online Boutique – Webapps Overview** dashboard — running / not-ready pods, restarts, deployments, services, active alerts, and CPU / memory per pod:
+
+![Custom webapps overview dashboard](/images/grafana_webapps_overview.png)
+
+Custom **Online Boutique – Endpoint Status** dashboard — per-endpoint probe duration, frontend HTTP response time, and probe success rate from Blackbox Exporter:
+
+![Custom endpoint status dashboard](/images/grafana_endpoint_status.png)
+
+Cluster-wide compute resources — CPU / memory utilisation vs. requests & limits, broken down by namespace (`webapps-dev`, `monitoring`, `argocd`, `kube-system`):
+
+![Grafana cluster compute resources by namespace](/images/grafana_cluster.png)
+
+Per-node view — pod CPU usage against the node's capacity / allocatable, with per-pod requests & limits:
+
+![Grafana per-node pod compute resources](/images/grafana_node.png)
+
+### 📄 Logging — Loki
+
+Grafana **Explore** with the Loki datasource — `{namespace="webapps-dev"} |= "error"` surfacing a real checkout error with full structured context (request id, path, session):
+
+![Loki logs in Grafana Explore](/images/loki_logs.png)
+
+### 🔔 Alerting
+
+The PrometheusRules defined for `webapps-dev` (FrontendDown, RedisDown, PodCrashLooping, HighCPUUsage, …) loaded in the Prometheus UI:
+
+<!-- ![Prometheus alert rules](/images/prometheus_alerts.png) -->
+
+Slack / email notification — once a receiver is enabled (see [Enabling alert notifications](#enabling-alert-notifications)):
+
+<!-- ![Alert notification](/images/alert_notification.png) -->
 

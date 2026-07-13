@@ -86,11 +86,21 @@ alertmanager:
       limits:
         cpu: 200m
         memory: 256Mi
+    # Mount the Slack webhook URL from a Secret so it never lands in git.
+    # Create the secret in the 'monitoring' namespace BEFORE deploying:
+    #   kubectl create secret generic alertmanager-slack -n monitoring \
+    #     --from-literal=webhook-url='https://hooks.slack.com/services/XXX/YYY/ZZZ'
+    # It gets mounted at /etc/alertmanager/secrets/alertmanager-slack/webhook-url
+    secrets:
+      - alertmanager-slack
 
   # Configure alert routing (update with your Slack/Email)
   config:
     global:
       resolve_timeout: 5m
+      # Slack webhook URL is read from the mounted secret (see alertmanagerSpec.secrets).
+      # This is the default api_url for every slack_configs below.
+      slack_api_url_file: /etc/alertmanager/secrets/alertmanager-slack/webhook-url
       # smtp_smarthost: 'smtp.gmail.com:587'
       # smtp_from: 'alertmanager@example.com'
       # smtp_auth_username: 'alertmanager@example.com'
@@ -112,28 +122,37 @@ alertmanager:
           repeat_interval: 2h
     receivers:
       - name: 'default-receiver'
-        # Uncomment and configure for Slack
-        # slack_configs:
-        #   - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
-        #     channel: '#monitoring'
-        #     send_resolved: true
-        #     title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
-        #     text: >-
-        #       {{ range .Alerts }}
-        #       *Alert:* {{ .Annotations.summary }}
-        #       *Description:* {{ .Annotations.description }}
-        #       *Severity:* {{ .Labels.severity }}
-        #       {{ end }}
+        slack_configs:
+          # api_url + channel come from the webhook (see global.slack_api_url_file).
+          # A modern Slack webhook is locked to one channel, so all receivers post there.
+          - send_resolved: true
+            title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+            text: >-
+              {{ range .Alerts }}
+              *Alert:* {{ .Annotations.summary }}
+              *Description:* {{ .Annotations.description }}
+              *Severity:* {{ .Labels.severity }}
+              {{ end }}
       - name: 'critical-receiver'
-        # slack_configs:
-        #   - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
-        #     channel: '#critical-alerts'
-        #     send_resolved: true
+        slack_configs:
+          - send_resolved: true
+            title: '🔥 [CRITICAL] {{ .CommonLabels.alertname }}'
+            text: >-
+              {{ range .Alerts }}
+              *Alert:* {{ .Annotations.summary }}
+              *Description:* {{ .Annotations.description }}
+              *Severity:* {{ .Labels.severity }}
+              {{ end }}
       - name: 'webapps-receiver'
-        # slack_configs:
-        #   - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
-        #     channel: '#webapps-alerts'
-        #     send_resolved: true
+        slack_configs:
+          - send_resolved: true
+            title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.namespace }})'
+            text: >-
+              {{ range .Alerts }}
+              *Alert:* {{ .Annotations.summary }}
+              *Description:* {{ .Annotations.description }}
+              *Severity:* {{ .Labels.severity }}
+              {{ end }}
 
 # =============================================================================
 # GRAFANA
