@@ -1,6 +1,30 @@
 # =============================================================================
-# ServiceMonitor for all webapps microservices
-# Monitors pods that expose Prometheus metrics
+# ServiceMonitor for webapps-dev microservices  (OPT-IN metrics scraping)
+# =============================================================================
+# WHY THIS IS OPT-IN:
+#   The Online Boutique services (adservice, cartservice, checkoutservice,
+#   currencyservice, emailservice, paymentservice, productcatalogservice,
+#   recommendationservice, shippingservice) are gRPC apps and do NOT expose a
+#   Prometheus /metrics endpoint. Redis (6379) speaks the Redis protocol, not
+#   HTTP metrics. The previous config scraped /metrics on every http/grpc port
+#   of every service, so all targets reported up==0 and the built-in
+#   `TargetDown` alert fired continuously (a false positive - the apps were
+#   healthy, they just have no metrics endpoint).
+#
+#   Service health is already covered WITHOUT metrics scraping:
+#     - kube-state-metrics -> PodNotReady / DeploymentReplicasMismatch /
+#                             FrontendDown ... rules in alerts/webapps-alerts.yaml
+#     - Blackbox exporter  -> EndpointDown probe rule
+#
+#   So this ServiceMonitor only scrapes services explicitly labelled
+#   `monitoring: "true"`. Today no service carries that label -> it matches
+#   nothing -> no targets -> no TargetDown noise.
+#
+# TO ENABLE REAL METRICS FOR A SERVICE LATER:
+#   1. Make the service actually expose Prometheus metrics (instrument the app,
+#      or add an exporter sidecar - e.g. redis-exporter for Redis).
+#   2. Give its Service a port named `metrics` that serves path /metrics.
+#   3. Add the label `monitoring: "true"` to that Service.
 # =============================================================================
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -15,58 +39,10 @@ spec:
     matchNames:
       - webapps-dev
   selector:
-    matchLabels: {}  # Match all services in webapps namespace
-  endpoints:
-    - port: http
-      interval: 30s
-      scrapeTimeout: 10s
-      path: /metrics
-    - port: grpc
-      interval: 30s
-      scrapeTimeout: 10s
-      path: /metrics
----
-# =============================================================================
-# PodMonitor for pods that don't have a service with metrics port
-# Some Online Boutique services expose metrics on a separate port
-# =============================================================================
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
-metadata:
-  name: webapps-pods
-  namespace: monitoring
-  labels:
-    release: kube-prometheus-stack
-    app: webapps-monitoring
-spec:
-  namespaceSelector:
-    matchNames:
-      - webapps-dev
-  selector:
-    matchLabels: {}
-  podMetricsEndpoints:
-    - path: /metrics
-      interval: 30s
-      scrapeTimeout: 10s
----
-# =============================================================================
-# ServiceMonitor for Redis
-# =============================================================================
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: redis-cart-monitor
-  namespace: monitoring
-  labels:
-    release: kube-prometheus-stack
-    app: redis-monitoring
-spec:
-  namespaceSelector:
-    matchNames:
-      - webapps-dev
-  selector:
     matchLabels:
-      app: redis-cart
+      monitoring: "true" # opt-in: only services explicitly marked for scraping
   endpoints:
-    - port: tcp-redis
+    - port: metrics
       interval: 30s
+      scrapeTimeout: 10s
+      path: /metrics
