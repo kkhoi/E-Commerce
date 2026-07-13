@@ -10,7 +10,7 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 - **Containerization**: Docker, Kubernetes (Kustomize)
 - **Monitoring**: Prometheus, Grafana, Blackbox Exporter (via kube-prometheus-stack)
 - **Logging**: Loki, Promtail
-- **Alerting**: AlertManager (Slack / email — receivers commented out by default)
+- **Alerting**: AlertManager (Slack receiver live via webhook secret; email/SMTP still stubbed)
 
 ## 🗂 Repository Layout
 
@@ -190,7 +190,7 @@ The monitoring stack is deployed via Jenkins pipeline ([Jenkinsfile.monitoring](
 |-----------|---------|
 | **Prometheus** | Metrics collection & alerting engine (15 d retention, `emptyDir` — see note) |
 | **Grafana** | Dashboards & visualization (exposed via `LoadBalancer`, dashboards auto-loaded from ConfigMaps) |
-| **AlertManager** | Alert routing & notification (receivers configured but commented out by default) |
+| **AlertManager** | Alert routing & notification (three Slack receivers live; webhook mounted from a Secret) |
 | **kube-state-metrics** | Kubernetes object metrics |
 | **Node Exporter** | Node-level metrics (CPU/RAM/Disk) |
 | **Blackbox Exporter** | Endpoint uptime monitoring (HTTP/gRPC/TCP) |
@@ -253,7 +253,14 @@ ssh -i <key.pem> -L 9090:localhost:9090 ubuntu@<EC2_PUBLIC_IP>   # then open htt
 
 ### Enabling alert notifications
 
-`AlertManager` routes are configured in [helm-values/kube-prometheus-stack-values.yaml](monitoring/helm-values/kube-prometheus-stack-values.yaml) with three receivers (`default-receiver`, `critical-receiver`, `webapps-receiver`), but the actual Slack / email blocks are commented out. Uncomment and fill in your webhook / SMTP details to start receiving alerts.
+`AlertManager` routes are configured in [helm-values/kube-prometheus-stack-values.yaml](monitoring/helm-values/kube-prometheus-stack-values.yaml) with three receivers (`default-receiver`, `critical-receiver`, `webapps-receiver`), all posting to **Slack**. The webhook URL is read from a mounted Secret (never committed) — create it before deploying:
+
+```bash
+kubectl create secret generic alertmanager-slack -n monitoring \
+  --from-literal=webhook-url='https://hooks.slack.com/services/XXX/YYY/ZZZ'
+```
+
+Email/SMTP delivery is scaffolded in `global` but left commented out — uncomment `smtp_*` and add an email receiver to enable it.
 
 ## 📄 Logging
 
@@ -355,13 +362,11 @@ Grafana **Explore** with the Loki datasource — `{namespace="webapps-dev"} |= "
 
 ![Loki logs in Grafana Explore](/images/loki_logs.png)
 
-### 🔔 Alerting
+The `webapps-dev` PrometheusRules loaded in the Prometheus UI — here `FrontendDown` is **FIRING** (critical, frontend has 0 ready pods):
 
-The PrometheusRules defined for `webapps-dev` (FrontendDown, RedisDown, PodCrashLooping, HighCPUUsage, …) loaded in the Prometheus UI:
+![Prometheus alert rules with FrontendDown firing](/images/prometheus_alerts.png)
 
-<!-- ![Prometheus alert rules](/images/prometheus_alerts.png) -->
+The same alerts delivered to Slack (`#monitoring`) via the AlertManager Slack receiver — `FrontendDown` (critical) and `KubeCPUOvercommit` (warning):
 
-Slack / email notification — once a receiver is enabled (see [Enabling alert notifications](#enabling-alert-notifications)):
-
-<!-- ![Alert notification](/images/alert_notification.png) -->
+![Alert notifications in Slack](/images/alert_notification.png)
 
