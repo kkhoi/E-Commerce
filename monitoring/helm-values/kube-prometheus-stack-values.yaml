@@ -136,7 +136,7 @@ alertmanager:
       - name: 'critical-receiver'
         slack_configs:
           - send_resolved: true
-            title: '🔥 [CRITICAL] {{ .CommonLabels.alertname }}'
+            title: '{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} [{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
             text: >-
               {{ range .Alerts }}
               *Alert:* {{ .Annotations.summary }}
