@@ -255,17 +255,9 @@ These are documented intentionally so they don't get rediscovered later:
 
 ## 🎥 Demo
 
-> Screenshots come from a live `shoppingapp-dev` deployment and follow the pipeline end-to-end: infrastructure → CI/CD → GitOps → app → observability. Commented-out image tags mark shots still being captured — drop a file with the matching name into [images/](images/) and uncomment.
-
-### 🏗️ Infrastructure — Terraform → EKS
-
-EKS cluster `shoppingapp-dev` (Active) with its managed node group, provisioned by the Jenkins Terraform pipeline:
-
-<!-- ![EKS cluster and node group in AWS Console](/images/eks_cluster.png) -->
 
 ### 🔄 CI/CD — Jenkins
 
-A `buildServicePipeline` run on agent `agent3` — *Build & Tag → Push → Update Manifest on Main*:
 
 ![Jenkins build pipeline](/images/jenkins_pipeline.png)
 
