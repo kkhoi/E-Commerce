@@ -303,7 +303,7 @@ These are documented intentionally so they don't get rediscovered later:
 - **No persistence** for Prometheus / Loki / Grafana — `emptyDir` everywhere.
 - **AlertManager email/SMTP** is still stubbed (commented out) — the three Slack receivers are live (webhook mounted from the `alertmanager-slack` Secret).
 - **No NetworkPolicies, ResourceQuotas, or LimitRanges** on the app namespace.
-- **Image tags are mutable** (`khoi2010/<svc>:2` / `:3`) — centralized in [kustomize/base/kustomization.yml](kustomize/base/kustomization.yml) via the `images:` transformer (bump in one place), but still not SHA-pinned and no automatic image bumping (ArgoCD Image Updater not wired up yet).
+- **Image tags are mutable** — centralized in [kustomize/base/kustomization.yml](kustomize/base/kustomization.yml) via the `images:` transformer and auto-bumped by `buildServicePipeline` (commit-back to `main` after each service build). Still not SHA-pinned, and ArgoCD Image Updater is not wired up (the pipeline's commit-back is what advances tags).
 ## 🎥 Demo
 
 > Screenshots come from a live `shoppingapp-dev` deployment and follow the pipeline end-to-end: infrastructure → CI/CD → GitOps → app → observability. Commented-out image tags mark shots still being captured — drop a file with the matching name into [images/](images/) and uncomment.
