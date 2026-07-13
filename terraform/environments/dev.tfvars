@@ -6,8 +6,8 @@ cluster_name    = "shoppingapp-dev"
 node_group_name = "shoppingapp-dev-ng"
 # t2.micro only allows 4 pods/node (ENI IP limit) and 1 vCPU/1GB — far too small
 # for the ~12-service Online Boutique. t3.medium gives 17 pods/node, 2 vCPU, 4GB.
-instance_types  = ["t3.medium"]
+instance_types  = ["t3.large"]
 
-node_desired_size = 3
+node_desired_size = 2
 node_max_size     = 3
 node_min_size     = 1
