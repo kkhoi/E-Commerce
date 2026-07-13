@@ -20,7 +20,6 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 | [kustomize/base/](kustomize/base/) | Plain Kubernetes manifests for every service, wired by [kustomization.yml](kustomize/base/kustomization.yml). No overlays yet |
 | [argocd/application.yaml](argocd/application.yaml) | Single ArgoCD `Application` (`e-commerce`) syncing `kustomize/base` → `webapps-dev` |
 | [monitoring/](monitoring/) | Helm values + extra manifests (alerts, dashboards, ServiceMonitors); installed by [monitoring/deploy.sh](monitoring/deploy.sh) or `Jenkinsfile.monitoring` |
-| [config/dev/](config/dev/) | One-time RBAC bootstrap for the Jenkins ServiceAccount |
 | [jenkins/](jenkins/) | Custom Jenkins controller image + agent provisioning script |
 | `Jenkinsfile*` | Pipeline definitions — one file per workflow (see below) |
 | `docker-compose*.yml` | Local Docker Compose for the app (`docker-compose.yml`) and for running the Jenkins controller (`docker-compose.jenkins.yml`) |
@@ -42,7 +41,7 @@ The per-service branches (`frontend`, `adservice`, `cartservice`, etc.) now use 
 ### Prerequisites
 
 - Docker, AWS CLI, kubectl, helm
-- Jenkins controller + agent (label `agent3`) with AWS credentials (instance profile or shared creds permitting `eks:DescribeCluster` + `sts:GetCallerIdentity`), `kubectl`, `terraform`, `helm` installed
+- Jenkins controller + agent (label `agent3`) running on EC2 with an **attached IAM role (instance profile)** permitting `eks:DescribeCluster` + `sts:GetCallerIdentity` (no static keys), plus `kubectl`, `terraform`, `helm` installed
 - Jenkins credentials configured:
   - `github-dxc` — username/password (or PAT) for the GitHub Enterprise repo (used by `Jenkinsfile.argocd`)
 - Jenkins Global Shared Library configured:
@@ -89,37 +88,9 @@ Environment configs in [terraform/environments/](terraform/environments/):
 | `dev-backend.hcl` | — | S3 state backend for dev |
 | `prod-backend.hcl` | — | S3 state backend for prod |
 
-After clusters are created, wire up local kubeconfig:
+> **Cluster auth.** Pipelines reach the cluster with **AWS IAM** (`aws eks update-kubeconfig` using the agent's identity) — no Kubernetes ServiceAccount token or `kubeconfig` credential is involved. The `agent3` EC2 instance has an **attached IAM role (instance profile)**, so there are no static keys.
 
-```bash
-aws eks --region ap-southeast-1 update-kubeconfig --name shoppingapp-dev  --alias dev
-aws eks --region ap-southeast-1 update-kubeconfig --name shoppingapp-prod --alias prod
-
-kubectl config get-contexts
-kubectl get pods -n webapps-dev --context=dev
-```
-
-> **Destroy order matters.** `terraform/main.tf` has a `null_resource.cleanup_eks_residual` with a destroy-time provisioner that cleans up ENIs / ELBs / SGs that AWS leaves behind after EKS is removed. This runs automatically before the VPC is destroyed. Don't `terraform destroy -target` pieces out of order or you'll strand resources.
-
-### 2. Setup Kubernetes RBAC (one-time, per cluster)
-
-Bootstrap the namespace, ServiceAccount, Role, RoleBinding, and token Secret that Jenkins uses to deploy:
-
-```bash
-cd config/dev
-bash setup.sh
-```
-
-What `setup.sh` does today (see [config/dev/setup.sh](config/dev/setup.sh)):
-
-1. `aws eks update-kubeconfig --name shoppingapp-dev`
-2. Creates namespace `webapps-dev`
-3. Applies `svc.yml` (ServiceAccount `jenkins`), `role.yml` (namespaced `app-role`), `sec.yml` (long-lived token secret)
-4. Creates a `cluster-admin` ClusterRoleBinding for the Jenkins SA
-
-> ⚠️ **Security note.** The script currently binds the Jenkins SA to **`cluster-admin`**, which is way more than what the namespaced `app-role` actually grants. Apply [config/dev/bind.yml](config/dev/bind.yml) and remove the cluster-admin binding if you want least-privilege. The script also applies `role.yml` twice (harmless but redundant).
-
-### 3. Deploy Application
+### 2. Deploy Application
 
 The app deploy pipeline is intentionally tiny — it just runs `kubectl apply -k kustomize/base/` against the dev cluster:
 
@@ -128,14 +99,8 @@ The app deploy pipeline is intentionally tiny — it just runs `kubectl apply -k
 
 In a GitOps setup, prefer letting **ArgoCD** sync the manifests (see next section) and use this pipeline only for first-time bootstrap.
 
-To deploy manually from your laptop:
 
-```bash
-kubectl apply -k kustomize/base/    # creates everything in namespace webapps-dev
-kubectl get pods,svc -n webapps-dev
-```
-
-### 4. Destroy Infrastructure
+### 3. Destroy Infrastructure
 
 Run the matching Terraform pipeline with `TF_ACTION = destroy` (and approve at the input gate, unless `AUTO_APPROVE=true`).
 
@@ -209,13 +174,6 @@ What gets applied on top of the Helm charts (see [monitoring/](monitoring/)):
 1. Create a Jenkins pipeline job with script path: [Jenkinsfile.monitoring](Jenkinsfile.monitoring)
 2. Build with parameter `ACTION = install`
 
-### Install manually
-
-```bash
-chmod +x monitoring/deploy.sh
-./monitoring/deploy.sh                # install (idempotent)
-./monitoring/deploy.sh uninstall      # tear down (also accepts: remove | delete)
-```
 
 ### Access Grafana
 
@@ -231,13 +189,6 @@ Default credentials: `admin` / `admin` — **change these before exposing extern
 
 Prometheus is not exposed externally (it stays `ClusterIP`), so reach it via port-forward.
 
-**From your local machine:**
-
-```bash
-kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
-```
-
-Open `http://localhost:9090`.
 
 **From a remote host (e.g. an EC2 Jenkins agent / bastion):** bind the forward to all interfaces so it's reachable off-box:
 
@@ -245,11 +196,7 @@ Open `http://localhost:9090`.
 kubectl port-forward --address 0.0.0.0 -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
 ```
 
-Then either open `http://<EC2_PUBLIC_IP>:9090` (requires opening port `9090` in the instance's security group — restrict the source to your IP), or, preferably, keep the plain `127.0.0.1` port-forward and reach it through an SSH tunnel from your laptop (no extra ports to open):
-
-```bash
-ssh -i <key.pem> -L 9090:localhost:9090 ubuntu@<EC2_PUBLIC_IP>   # then open http://localhost:9090
-```
+Then either open `http://<EC2_PUBLIC_IP>:9090`
 
 ### Enabling alert notifications
 
@@ -299,11 +246,13 @@ These are documented intentionally so they don't get rediscovered later:
 
 - **No Kustomize overlays** — `kustomize/overlays/{dev,prod}` is planned but not built; both ArgoCD and the deploy Jenkinsfile point at `kustomize/base/`.
 - **Single ArgoCD Application** — only `e-commerce` (dev) exists; the prod Application + cluster aren't wired up.
-- **Jenkins SA is `cluster-admin`** — see RBAC section.
+- **Cluster RBAC not managed in Terraform** — kubectl access relies on the agent's IAM identity being the cluster creator (implicit `system:masters`).
 - **No persistence** for Prometheus / Loki / Grafana — `emptyDir` everywhere.
 - **AlertManager email/SMTP** is still stubbed (commented out) — the three Slack receivers are live (webhook mounted from the `alertmanager-slack` Secret).
 - **No NetworkPolicies, ResourceQuotas, or LimitRanges** on the app namespace.
+- **Default credentials & public exposure** — Grafana ships with `admin` / `admin` (from the Helm values), and both Grafana and the ArgoCD server are internet-facing `LoadBalancer`s over plain HTTP (no TLS). Fine for a sandbox — source credentials from a Secret / Secrets Manager and front them with TLS before any real use.
 - **Image tags are mutable** — centralized in [kustomize/base/kustomization.yml](kustomize/base/kustomization.yml) via the `images:` transformer and auto-bumped by `buildServicePipeline` (commit-back to `main` after each service build). Still not SHA-pinned, and ArgoCD Image Updater is not wired up (the pipeline's commit-back is what advances tags).
+
 ## 🎥 Demo
 
 > Screenshots come from a live `shoppingapp-dev` deployment and follow the pipeline end-to-end: infrastructure → CI/CD → GitOps → app → observability. Commented-out image tags mark shots still being captured — drop a file with the matching name into [images/](images/) and uncomment.

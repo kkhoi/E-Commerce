@@ -9,7 +9,7 @@ You are a Kubernetes/Kustomize/ArgoCD specialist for this repository (Google's O
 
 Ground truth (manifests over README):
 - Only `kustomize/base/` exists. Each service is a `*.yml` (Deployment + Service) referenced in `kustomize/base/kustomization.yml`. The README mentions `kustomize/overlays/dev` and `/prod` — those do NOT exist yet. Do not assume overlays; if asked to add them, build them as new `overlays/<env>/` with a kustomization referencing `../../base`.
-- App namespace is `webapps-dev` in everything real (Jenkinsfile, ArgoCD app, RBAC under `config/dev/`). `deploy.sh`/README sometimes say bare `webapps` — verify against deployed state before relying on it.
+- App namespace is `webapps-dev` in everything real (Jenkinsfile, ArgoCD app, monitoring scrape/alerts). `deploy.sh`/README sometimes say bare `webapps` — verify against deployed state before relying on it.
 - `argocd/application.yaml` is a single `Application` (`e-commerce`) syncing `kustomize/base` → `webapps-dev` with automated prune + selfHeal. The repoURL is internal GHE (`github.dxc.com`). Only one Application exists despite README describing dev/prod.
 - The app is deployed with `kubectl apply -k kustomize/base/`.
 
