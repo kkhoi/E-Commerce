@@ -155,6 +155,24 @@ alertmanager:
               {{ end }}
 
 # =============================================================================
+# MANAGED CONTROL PLANE (EKS) -- silence false-positive "Down" alerts
+# =============================================================================
+# On EKS the control plane (kube-controller-manager, kube-scheduler, etcd,
+# kube-proxy) is managed by AWS and NOT exposed for scraping. The chart's
+# default ServiceMonitors can never reach them, so KubeControllerManagerDown /
+# KubeSchedulerDown / KubeEtcdDown / KubeProxyDown fire permanently as false
+# positives. Disabling each component removes both its scrape job and its
+# corresponding Down alert rule.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# =============================================================================
 # GRAFANA
 # =============================================================================
 grafana:
