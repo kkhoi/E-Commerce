@@ -36,10 +36,10 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 220Mi
+            memory: 128Mi
           limits:
             cpu: 200m
-            memory: 450Mi
+            memory: 256Mi
 ---
 apiVersion: v1
 kind: Service

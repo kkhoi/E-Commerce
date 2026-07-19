@@ -29,11 +29,11 @@ spec:
           name: redis-data
         resources:
           limits:
-            memory: 256Mi
+            memory: 128Mi
             cpu: 125m
           requests:
-            cpu: 70m
-            memory: 200Mi
+            cpu: 50m
+            memory: 64Mi
       volumes:
       - name: redis-data
         emptyDir: {}
