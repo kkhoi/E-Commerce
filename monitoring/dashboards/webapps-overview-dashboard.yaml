@@ -213,9 +213,59 @@ data:
           }
         },
         {
+          "title": "CPU Usage vs Request (low = over-provisioned)",
+          "description": "Actual CPU usage / requested CPU. Requests reserve scheduler capacity, so a low bar means CPU is reserved but idle (over-provisioned). ~1.0 = right-sized. Red <30%, orange 30-60%, green >60%.",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+          "targets": [
+            {
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"webapps-dev\", container!=\"\", container!=\"POD\"}[5m])) by (pod, container) / sum(kube_pod_container_resource_requests{namespace=\"webapps-dev\", resource=\"cpu\", container!=\"\"}) by (pod, container)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "max": 1,
+              "thresholds": {
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 0.3 },
+                  { "color": "green", "value": 0.6 }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "title": "Memory Usage vs Request (low = over-provisioned)",
+          "description": "Actual working-set memory / requested memory. A low bar means memory is reserved but unused (over-provisioned). ~1.0 = right-sized. Red <30%, orange 30-60%, green >60%.",
+          "type": "bargauge",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+          "targets": [
+            {
+              "expr": "sum(container_memory_working_set_bytes{namespace=\"webapps-dev\", container!=\"\", container!=\"POD\"}) by (pod, container) / sum(kube_pod_container_resource_requests{namespace=\"webapps-dev\", resource=\"memory\", container!=\"\"}) by (pod, container)",
+              "legendFormat": "{{ pod }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "max": 1,
+              "thresholds": {
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 0.3 },
+                  { "color": "green", "value": 0.6 }
+                ]
+              }
+            }
+          }
+        },
+        {
           "title": "Pod Restart Count",
           "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
           "targets": [
             {
               "expr": "kube_pod_container_status_restarts_total{namespace=\"webapps-dev\"}",
@@ -226,7 +276,7 @@ data:
         {
           "title": "Network I/O by Pod",
           "type": "timeseries",
-          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
           "targets": [
             {
               "expr": "sum(rate(container_network_receive_bytes_total{namespace=\"webapps-dev\"}[5m])) by (pod)",
@@ -247,7 +297,7 @@ data:
         {
           "title": "Deployment Status",
           "type": "table",
-          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 36 },
           "targets": [
             {
               "expr": "kube_deployment_status_ready_replicas{namespace=\"webapps-dev\"}",
@@ -275,5 +325,5 @@ data:
       "timezone": "",
       "title": "Online Boutique - Webapps Overview",
       "uid": "webapps-overview",
-      "version": 1
+      "version": 2
     }
