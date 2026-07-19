@@ -255,15 +255,11 @@ These are documented intentionally so they don't get rediscovered later:
 
 ## 🎥 Demo
 
-
 ### 🔄 CI/CD — Jenkins
 
+A `buildServicePipeline` run on agent `agent3` — *Build & Tag → Push → Update Manifest on Main*:
 
 ![Jenkins build pipeline](/images/jenkins_pipeline.png)
-
-The resulting auto-bump commit on `main` (`chore(<svc>): update image to N [skip ci]`), which ArgoCD then picks up:
-
-<!-- ![Automated image-bump commit on main](/images/git_autobump.png) -->
 
 ### 🚢 GitOps — ArgoCD
 
