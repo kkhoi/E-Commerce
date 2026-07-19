@@ -8,6 +8,16 @@ loki:
   persistence:
     enabled: false
 
+# Don't ship the chart's own Grafana datasource ConfigMap: it hardcodes
+# isDefault: true, which collides with kube-prometheus-stack's default
+# Prometheus datasource and crashes Grafana provisioning. Loki is already
+# registered via additionalDataSources in kube-prometheus-stack-values.yaml.
+grafana:
+  enabled: false
+  sidecar:
+    datasources:
+      enabled: false
+
 promtail:
   enabled: true
   resources:
