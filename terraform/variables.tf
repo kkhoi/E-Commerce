@@ -29,7 +29,7 @@ variable "cluster_name" {
 }
 
 variable "node_group_name" {
-  description = "Name of the EKS node group"
+  description = "Name prefix of the EKS node group (a random suffix is appended so replacements can be created before the old group is destroyed)"
   type        = string
   default     = "shoppingapp-node-group"
 }

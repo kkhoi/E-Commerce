@@ -164,10 +164,14 @@ resource "aws_eks_cluster" "eks_cluster" {
 }
 
 resource "aws_eks_node_group" "eks_node_group" {
-  cluster_name    = aws_eks_cluster.eks_cluster.name
-  node_group_name = var.node_group_name
-  node_role_arn   = aws_iam_role.eks_node_group_role.arn
-  subnet_ids      = aws_subnet.eks_subnet[*].id
+  cluster_name = aws_eks_cluster.eks_cluster.name
+  # instance_types (and other ForceNew attrs) replace the whole node group.
+  # create_before_destroy stands up the new group before draining the old one
+  # (blue/green, no zero-node window); that requires a generated name, so use
+  # a prefix instead of a fixed node_group_name to avoid a name collision.
+  node_group_name_prefix = "${var.node_group_name}-"
+  node_role_arn          = aws_iam_role.eks_node_group_role.arn
+  subnet_ids             = aws_subnet.eks_subnet[*].id
 
   scaling_config {
     desired_size = var.node_desired_size
@@ -176,6 +180,10 @@ resource "aws_eks_node_group" "eks_node_group" {
   }
 
   instance_types = var.instance_types
+
+  lifecycle {
+    create_before_destroy = true
+  }
 
   depends_on = [
     aws_iam_role_policy_attachment.eks_node_group_role_policy,
