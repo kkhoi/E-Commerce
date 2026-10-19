@@ -34,16 +34,30 @@ pipeline {
 
                     if ! kubectl rollout status deployment/frontend -n "${NAMESPACE}" --timeout=120s; then
                         echo "Frontend rollout timed out. Collecting diagnostics..."
-                        kubectl get pods -n "${NAMESPACE}" -o wide || true
-                        kubectl describe deployment/frontend -n "${NAMESPACE}" || true
-                        kubectl describe pods -n "${NAMESPACE}" -l app=frontend || true
-                        kubectl logs -n "${NAMESPACE}" -l app=frontend --tail=200 || true
+                        {
+                            kubectl get pods -n "${NAMESPACE}" -o wide || true
+                            kubectl describe deployment/frontend -n "${NAMESPACE}" || true
+                            kubectl describe pods -n "${NAMESPACE}" -l app=frontend || true
+                            kubectl logs -n "${NAMESPACE}" -l app=frontend --tail=200 || true
+                            kubectl get events -n "${NAMESPACE}" --sort-by=.lastTimestamp | tail -30 || true
+                        } 2>&1 | tee diag.txt
                         exit 1
                     fi
 
                     kubectl get svc -n "${NAMESPACE}"
                 '''
             }
+        }
+    }
+
+    post {
+        failure {
+            withCredentials([string(credentialsId: 'anthropic-api-key', variable: 'ANTHROPIC_API_KEY')]) {
+                sh 'bash jenkins/ai-analyze.sh diag.txt "Deploy to ${CLUSTER_NAME}/${NAMESPACE}" || true'
+            }
+        }
+        cleanup {
+            sh 'rm -f diag.txt'
         }
     }
 }
