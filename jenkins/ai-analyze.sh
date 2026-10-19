@@ -45,23 +45,23 @@ redact() {
 case "${MODE}" in
     plan)
         HEADER="===== AI plan review (${MODEL}) ====="
-        PROMPT="Bạn là SRE review thay đổi hạ tầng Terraform cho cluster EKS dev (dự án Online Boutique).
-Dưới đây là output của terraform plan: ${LABEL}. Người duyệt sẽ đọc phần tóm tắt này trước khi bấm approve.
-Trả lời bằng tiếng Việt, tối đa 12 dòng, theo mẫu:
-1. Tóm tắt: số resource tạo mới / sửa / xóa, và các loại resource chính
-2. Rủi ro: xóa hoặc thay thế EKS cluster, node group, VPC, subnet, IAM role, security group, hoặc thay đổi có thể gây downtime
-3. Khuyến nghị: nên approve, nên kiểm tra thêm (ghi rõ cần kiểm tra gì), hay nên dừng
-Chỉ dựa vào plan được cung cấp. Nếu plan không có thay đổi nào, nói rõ điều đó."
+        PROMPT="You are an SRE reviewing a Terraform plan for the dev EKS cluster (Online Boutique).
+Below is the terraform plan output: ${LABEL}. The approver will read this summary before clicking Approve.
+Reply in Vietnamese, at most 12 lines, in this format:
+1. Summary: number of resources to create / update / destroy, and the main resource types
+2. Risks: destroy or replace of EKS cluster, node group, VPC, subnet, IAM role, security group, or changes that may cause downtime
+3. Recommendation: approve, check further (say what to check), or stop
+Base the answer only on the plan provided. If the plan has no changes, say so explicitly."
         ;;
     *)
         HEADER="===== AI analysis (${MODEL}) ====="
-        PROMPT="Bạn là SRE hỗ trợ CI/CD cho dự án Online Boutique trên EKS (Jenkins, Kustomize, ArgoCD).
-Dưới đây là thông tin chẩn đoán của một lần chạy thất bại: ${LABEL}.
-Trả lời bằng tiếng Việt, tối đa 12 dòng, theo mẫu:
-1. Nguyên nhân khả dĩ nhất (kèm bằng chứng trích từ log)
-2. Cách kiểm tra/khắc phục (lệnh cụ thể nếu có)
-3. Mức độ tự tin (cao/trung bình/thấp)
-Nếu log không đủ để kết luận, nói rõ cần thêm thông tin gì. Chỉ dựa vào dữ liệu được cung cấp."
+        PROMPT="You are an SRE supporting CI/CD for the Online Boutique app on EKS (Jenkins, Kustomize, ArgoCD).
+Below is diagnostic information from a failed run: ${LABEL}.
+Reply in Vietnamese, at most 12 lines, in this format:
+1. Most likely root cause (with evidence quoted from the log)
+2. How to check or fix it (specific commands if applicable)
+3. Confidence (high / medium / low)
+If the log is not enough to conclude, say what additional information is needed. Base the answer only on the data provided."
         ;;
 esac
 
