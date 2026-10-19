@@ -38,4 +38,9 @@ curl -fsSL "https://releases.hashicorp.com/terraform/1.10.5/terraform_1.10.5_lin
   && sudo unzip /tmp/terraform.zip -d /usr/local/bin/ \
   && rm /tmp/terraform.zip
 
+# Claude Code CLI (headless AI build-failure analysis, see jenkins/ai-analyze.sh)
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install nodejs -y
+sudo npm install -g @anthropic-ai/claude-code
+
 sudo chmod 666 /var/run/docker.sock

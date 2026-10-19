@@ -36,6 +36,12 @@ pipeline {
         TF_IN_AUTOMATION = 'true'
         AWS_DEFAULT_REGION = 'ap-southeast-1'
         ENVIRONMENT = 'dev'
+        // AI plan review runs on Bedrock using agent3's instance profile (no API key).
+        CLAUDE_CODE_USE_BEDROCK = '1'
+        AWS_REGION = 'ap-southeast-1'
+        // Bedrock inference profile ID for Claude. Empty = AI review is skipped.
+        // Find it on agent3: aws bedrock list-inference-profiles --region ap-southeast-1
+        CI_AI_MODEL = 'global.anthropic.claude-haiku-4-5-20251001-v1:0'
     }
 
     stages {
@@ -104,7 +110,18 @@ if [ "${params.TF_ACTION}" = "destroy" ]; then
 else
   terraform plan \${PLAN_ARGS}
 fi
+
+terraform show -no-color tfplan > "\${WORKSPACE}/plan.txt"
 """
+                }
+            }
+        }
+
+        stage('AI Plan Review') {
+            steps {
+                // Non-blocking: an AI failure or missing credential must not stop the approval gate.
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    sh 'bash jenkins/ai-analyze.sh plan.txt "terraform ${TF_ACTION} dev" plan'
                 }
             }
         }
