@@ -3,7 +3,9 @@
 # Read-only: the model gets the (redacted) text on stdin and no tools.
 # Never fails the calling pipeline.
 # Usage: ai-analyze.sh <file> [context-label] [failure|plan]
-# Requires: ANTHROPIC_API_KEY (Jenkins credential 'anthropic-api-key'), claude CLI.
+# Backend: AWS Bedrock (CLAUDE_CODE_USE_BEDROCK=1, auth via agent3's instance profile)
+#          or the Anthropic API (ANTHROPIC_API_KEY). Bedrock is the default in the Jenkinsfiles.
+# Requires: claude CLI, and CI_AI_MODEL set to a Bedrock inference profile ID when using Bedrock.
 set -uo pipefail
 
 DIAG_FILE="${1:-}"
@@ -12,8 +14,17 @@ MODE="${3:-failure}"
 MODEL="${CI_AI_MODEL:-claude-sonnet-5-5}"
 MAX_LINES="${CI_AI_MAX_LINES:-400}"
 
-if [[ -z "${ANTHROPIC_API_KEY:-}" ]] || ! command -v claude >/dev/null 2>&1; then
-    echo "[ai-analyze] skipped: ANTHROPIC_API_KEY or claude CLI not available"
+if ! command -v claude >/dev/null 2>&1; then
+    echo "[ai-analyze] skipped: claude CLI not installed"
+    exit 0
+fi
+if [[ "${CLAUDE_CODE_USE_BEDROCK:-}" == "1" ]]; then
+    if [[ -z "${CI_AI_MODEL:-}" ]]; then
+        echo "[ai-analyze] skipped: set CI_AI_MODEL to a Bedrock inference profile ID (see Jenkinsfile)"
+        exit 0
+    fi
+elif [[ -z "${ANTHROPIC_API_KEY:-}" ]]; then
+    echo "[ai-analyze] skipped: no backend configured (set CLAUDE_CODE_USE_BEDROCK=1 or ANTHROPIC_API_KEY)"
     exit 0
 fi
 if [[ ! -s "${DIAG_FILE}" ]]; then

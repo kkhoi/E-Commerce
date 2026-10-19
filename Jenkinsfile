@@ -11,6 +11,11 @@ pipeline {
 
     environment {
         AWS_DEFAULT_REGION = "${params.AWS_REGION}"
+        // Failure analysis runs on Bedrock using agent3's instance profile (no API key).
+        CLAUDE_CODE_USE_BEDROCK = '1'
+        AWS_REGION = "${params.AWS_REGION}"
+        // Bedrock inference profile ID for Claude. Empty = AI analysis is skipped.
+        CI_AI_MODEL = 'global.anthropic.claude-haiku-4-5-20251001-v1:0'
     }
 
     stages {
@@ -52,9 +57,7 @@ pipeline {
 
     post {
         failure {
-            withCredentials([string(credentialsId: 'anthropic-api-key', variable: 'ANTHROPIC_API_KEY')]) {
-                sh 'bash jenkins/ai-analyze.sh diag.txt "Deploy to ${CLUSTER_NAME}/${NAMESPACE}" || true'
-            }
+            sh 'bash jenkins/ai-analyze.sh diag.txt "Deploy to ${CLUSTER_NAME}/${NAMESPACE}" || true'
         }
         cleanup {
             sh 'rm -f diag.txt'
