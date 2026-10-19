@@ -104,7 +104,20 @@ if [ "${params.TF_ACTION}" = "destroy" ]; then
 else
   terraform plan \${PLAN_ARGS}
 fi
+
+terraform show -no-color tfplan > "\${WORKSPACE}/plan.txt"
 """
+                }
+            }
+        }
+
+        stage('AI Plan Review') {
+            steps {
+                // Non-blocking: an AI failure or missing credential must not stop the approval gate.
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    withCredentials([string(credentialsId: 'anthropic-api-key', variable: 'ANTHROPIC_API_KEY')]) {
+                        sh 'bash jenkins/ai-analyze.sh plan.txt "terraform ${TF_ACTION} dev" plan'
+                    }
                 }
             }
         }
