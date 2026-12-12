@@ -57,3 +57,15 @@ variable "node_min_size" {
   type        = number
   default     = 1
 }
+
+variable "capacity_type" {
+  description = "EKS node group capacity type (ON_DEMAND or SPOT)"
+  type        = string
+  default     = "ON_DEMAND"
+}
+
+variable "enable_cluster_autoscaler" {
+  description = "Create the OIDC provider + IRSA role Cluster Autoscaler needs (for scale-to-zero build clusters)"
+  type        = bool
+  default     = false
+}

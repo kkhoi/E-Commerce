@@ -28,3 +28,8 @@ output "subnet_ids" {
   description = "IDs of the public subnets"
   value       = aws_subnet.eks_subnet[*].id
 }
+
+output "cluster_autoscaler_role_arn" {
+  description = "IAM role ARN for the cluster-autoscaler ServiceAccount (IRSA); empty unless enable_cluster_autoscaler = true"
+  value       = var.enable_cluster_autoscaler ? aws_iam_role.cluster_autoscaler[0].arn : null
+}

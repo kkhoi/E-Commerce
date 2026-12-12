@@ -2,9 +2,9 @@ def call(Map config = [:]) {
     String serviceName = required(config, 'serviceName')
     String imageName = config.imageName ?: "khoi2010/${serviceName}"
     String buildContext = required(config, 'buildContext')
-    String agentLabel = config.agentLabel ?: 'agent3'
+    String kubernetesCloud = config.kubernetesCloud ?: 'shoppingapp-build'
+    String kanikoImage = config.kanikoImage ?: 'gcr.io/kaniko-project/executor:debug'
     String dockerCredentialsId = config.dockerCredentialsId ?: 'docker-cred'
-    String dockerToolName = config.dockerToolName ?: 'docker'
     String gitCredentialsId = config.gitCredentialsId ?: 'github-dxc'
     String gitRepo = config.gitRepo ?: 'https://github.dxc.com/knguyen308/E-Commerce.git'
     String manifestPath = config.manifestPath ?: 'kustomize/base/kustomization.yml'
@@ -12,7 +12,28 @@ def call(Map config = [:]) {
 
     pipeline {
         agent {
-            label agentLabel
+            kubernetes {
+                cloud kubernetesCloud
+                defaultContainer 'jnlp'
+                idleMinutes 1
+                yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: kaniko
+      image: ${kanikoImage}
+      command: ["sleep"]
+      args: ["9999999"]
+      resources:
+        requests:
+          cpu: "500m"
+          memory: "512Mi"
+        limits:
+          cpu: "1500m"
+          memory: "2Gi"
+"""
+            }
         }
 
         options {
@@ -31,23 +52,28 @@ def call(Map config = [:]) {
         }
 
         stages {
-            stage('Build & Tag Docker Image') {
+            stage('Build & Push Image (Kaniko)') {
                 steps {
-                    script {
-                        withDockerRegistry(credentialsId: dockerCredentialsId, toolName: dockerToolName) {
-                            sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest ${BUILD_CONTEXT}"
+                    withCredentials([usernamePassword(credentialsId: dockerCredentialsId, usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                        script {
+                            String auth = "${DOCKER_USER}:${DOCKER_PASS}".bytes.encodeBase64().toString()
+                            String configJson = groovy.json.JsonOutput.toJson([
+                                auths: ['https://index.docker.io/v1/': [auth: auth]]
+                            ])
+                            writeFile file: 'kaniko-config.json', text: configJson
                         }
                     }
-                }
-            }
-
-            stage('Push Docker Image') {
-                steps {
-                    script {
-                        withDockerRegistry(credentialsId: dockerCredentialsId, toolName: dockerToolName) {
-                            sh "docker push ${IMAGE_NAME}:${BUILD_NUMBER}"
-                            sh "docker push ${IMAGE_NAME}:latest"
-                        }
+                    container('kaniko') {
+                        sh '''#!/busybox/sh
+                            set -eu
+                            mkdir -p /kaniko/.docker
+                            cp kaniko-config.json /kaniko/.docker/config.json
+                            /kaniko/executor \
+                                --context "dir://$(pwd)/${BUILD_CONTEXT}" \
+                                --destination "${IMAGE_NAME}:${BUILD_NUMBER}" \
+                                --destination "${IMAGE_NAME}:latest" \
+                                --cache=true
+                        '''
                     }
                 }
             }
@@ -105,12 +131,6 @@ def call(Map config = [:]) {
 
         post {
             always {
-                sh '''#!/bin/bash
-                    set +e
-                    docker image rm "${IMAGE_NAME}:${BUILD_NUMBER}" "${IMAGE_NAME}:latest" >/dev/null 2>&1 || true
-                    docker image prune -af >/dev/null 2>&1 || true
-                    docker builder prune -af >/dev/null 2>&1 || true
-                '''
                 deleteDir()
             }
         }

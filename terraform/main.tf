@@ -181,6 +181,7 @@ resource "aws_eks_node_group" "eks_node_group" {
   }
 
   instance_types = var.instance_types
+  capacity_type  = var.capacity_type
 
   lifecycle {
     create_before_destroy = true
@@ -191,6 +192,44 @@ resource "aws_eks_node_group" "eks_node_group" {
     aws_iam_role_policy_attachment.eks_node_group_cni_policy,
     aws_iam_role_policy_attachment.eks_node_group_registry_policy,
   ]
+}
+
+# OIDC provider for IRSA (only needed by workloads like Cluster Autoscaler that
+# assume an IAM role from inside the cluster via a Kubernetes ServiceAccount).
+data "tls_certificate" "eks_oidc" {
+  count = var.enable_cluster_autoscaler ? 1 : 0
+  url   = aws_eks_cluster.eks_cluster.identity[0].oidc.issuer
+}
+
+resource "aws_iam_openid_connect_provider" "eks_oidc" {
+  count           = var.enable_cluster_autoscaler ? 1 : 0
+  client_id_list  = ["sts.amazonaws.com"]
+  thumbprint_list = [data.tls_certificate.eks_oidc[0].certificates[0].sha1_fingerprint]
+  url             = aws_eks_cluster.eks_cluster.identity[0].oidc.issuer
+}
+
+# Cluster Autoscaler discovers node groups via these ASG tags — the EKS-managed
+# node group doesn't set them itself, so tag its underlying ASG directly.
+resource "aws_autoscaling_group_tag" "cluster_autoscaler_enabled" {
+  count                  = var.enable_cluster_autoscaler ? 1 : 0
+  autoscaling_group_name = aws_eks_node_group.eks_node_group.resources[0].autoscaling_groups[0].name
+
+  tag {
+    key                 = "k8s.io/cluster-autoscaler/enabled"
+    value               = "true"
+    propagate_at_launch = false
+  }
+}
+
+resource "aws_autoscaling_group_tag" "cluster_autoscaler_owned" {
+  count                  = var.enable_cluster_autoscaler ? 1 : 0
+  autoscaling_group_name = aws_eks_node_group.eks_node_group.resources[0].autoscaling_groups[0].name
+
+  tag {
+    key                 = "k8s.io/cluster-autoscaler/${var.cluster_name}"
+    value               = "owned"
+    propagate_at_launch = false
+  }
 }
 
 

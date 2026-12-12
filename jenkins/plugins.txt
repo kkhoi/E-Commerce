@@ -2,5 +2,6 @@ configuration-as-code
 credentials-binding
 git
 github
+kubernetes
 pipeline-stage-view
 workflow-aggregator
