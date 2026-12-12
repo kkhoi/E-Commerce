@@ -5,10 +5,11 @@
 # Components:
 #   1. kube-prometheus-stack (Prometheus + Grafana + AlertManager + kube-state-metrics + node-exporter)
 #   2. Loki + Promtail (Log aggregation)
-#   3. Blackbox Exporter (Uptime/endpoint monitoring)
-#   4. PrometheusRules (Alert rules for webapps-dev)
-#   5. ServiceMonitors (Metrics scraping for webapps-dev)
-#   6. Grafana Dashboards (Auto-loaded via ConfigMaps)
+#   3. Tempo (Distributed tracing backend, OTLP)
+#   4. Blackbox Exporter (Uptime/endpoint monitoring)
+#   5. PrometheusRules (Alert rules for webapps-dev)
+#   6. ServiceMonitors (Metrics scraping for webapps-dev)
+#   7. Grafana Dashboards (Auto-loaded via ConfigMaps)
 # =============================================================================
 
 set -euo pipefail
@@ -78,6 +79,8 @@ add_helm_repos() {
     log_info "Adding Helm repositories..."
     helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2>/dev/null || true
     helm repo add grafana https://grafana.github.io/helm-charts 2>/dev/null || true
+    # Tempo chart moved to the grafana-community repo (maintained there since Jan 2026).
+    helm repo add grafana-community https://grafana-community.github.io/helm-charts 2>/dev/null || true
     helm repo update
     log_ok "Helm repositories updated"
 }
@@ -115,7 +118,23 @@ install_loki_stack() {
 }
 
 # =============================================================================
-# Step 5: Install Blackbox Exporter (Uptime monitoring)
+# Step 5: Install Tempo (Distributed tracing)
+# =============================================================================
+install_tempo() {
+    log_info "Installing Tempo (Distributed tracing backend)..."
+
+    helm upgrade --install tempo \
+        grafana-community/tempo \
+        --namespace "${NAMESPACE}" \
+        --values "${SCRIPT_DIR}/helm-values/tempo-values.yaml" \
+        --timeout 10m \
+        --wait
+
+    log_ok "Tempo installed (OTLP gRPC ingest on tempo.${NAMESPACE}.svc:4317)"
+}
+
+# =============================================================================
+# Step 6: Install Blackbox Exporter (Uptime monitoring)
 # =============================================================================
 install_blackbox_exporter() {
     log_info "Installing Blackbox Exporter (Endpoint monitoring)..."
@@ -131,7 +150,7 @@ install_blackbox_exporter() {
 }
 
 # =============================================================================
-# Step 6: Apply custom resources (alerts, monitors, dashboards)
+# Step 7: Apply custom resources (alerts, monitors, dashboards)
 # =============================================================================
 apply_custom_resources() {
     log_info "Applying PrometheusRules (Alert rules)..."
@@ -148,7 +167,7 @@ apply_custom_resources() {
 }
 
 # =============================================================================
-# Step 7: Verify installation
+# Step 8: Verify installation
 # =============================================================================
 verify_installation() {
     log_info "Verifying installation..."
@@ -189,7 +208,7 @@ verify_installation() {
 }
 
 # =============================================================================
-# Step 8: Print summary
+# Step 9: Print summary
 # =============================================================================
 print_summary() {
     echo ""
@@ -204,6 +223,7 @@ print_summary() {
     echo "  ✓ kube-state-metrics - Kubernetes object metrics"
     echo "  ✓ Node Exporter      - Node-level metrics (CPU/RAM/Disk)"
     echo "  ✓ Loki + Promtail    - Log aggregation from all pods"
+    echo "  ✓ Tempo              - Distributed tracing (OTLP) + trace<->log correlation"
     echo "  ✓ Blackbox Exporter  - Endpoint uptime monitoring (HTTP/gRPC/TCP)"
     echo ""
     echo "  Custom resources:"
@@ -213,13 +233,18 @@ print_summary() {
     echo ""
     echo "  Grafana datasources (auto-configured):"
     echo "  • Prometheus → Metrics & Alerts"
-    echo "  • Loki       → Logs (query by namespace, pod, app)"
+    echo "  • Loki       → Logs (query by namespace, pod, app; trace_id links to Tempo)"
+    echo "  • Tempo      → Traces (per-request service map & span waterfall)"
     echo ""
     echo "  Next steps:"
     echo "  1. Access Grafana and change the admin password"
     echo "  2. Configure AlertManager receivers (Slack/Email) in:"
     echo "     ${SCRIPT_DIR}/helm-values/kube-prometheus-stack-values.yaml"
-    echo "  3. Import additional dashboards from https://grafana.com/grafana/dashboards/"
+    echo "  3. Enable tracing on the app so Tempo receives spans. In each service"
+    echo "     Deployment (kustomize/base/*) set:"
+    echo "       ENABLE_TRACING=1"
+    echo "       COLLECTOR_SERVICE_ADDR=tempo.${NAMESPACE}.svc.cluster.local:4317"
+    echo "  4. Import additional dashboards from https://grafana.com/grafana/dashboards/"
     echo "     Recommended IDs: 15760 (K8s Overview), 13502 (Node Exporter)"
     echo ""
     echo "============================================================================="
@@ -240,6 +265,7 @@ main() {
     add_helm_repos
     install_prometheus_stack
     install_loki_stack
+    install_tempo
     install_blackbox_exporter
     apply_custom_resources
     verify_installation
@@ -254,6 +280,7 @@ uninstall() {
     echo ""
 
     helm uninstall blackbox-exporter -n "${NAMESPACE}" 2>/dev/null || true
+    helm uninstall tempo -n "${NAMESPACE}" 2>/dev/null || true
     helm uninstall loki-stack -n "${NAMESPACE}" 2>/dev/null || true
     helm uninstall kube-prometheus-stack -n "${NAMESPACE}" 2>/dev/null || true
 

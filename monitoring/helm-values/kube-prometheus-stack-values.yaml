@@ -205,9 +205,38 @@ grafana:
     - name: Loki
       type: loki
       access: proxy
+      uid: loki
       url: http://loki-stack.monitoring.svc:3100
       jsonData:
         maxLines: 1000
+        # Derived field: turn a trace_id in a JSON log line into a clickable
+        # link that opens the matching trace in Tempo. Requires the app to log
+        # the trace id as a JSON field named "trace_id" (added per service on
+        # each service branch). Query logs in Explore with:
+        #   {namespace="webapps-dev"} | json
+        derivedFields:
+          - name: TraceID
+            matcherRegex: '"trace_id":"(\w+)"'
+            url: '${__value.raw}'
+            datasourceUid: tempo
+            urlDisplayLabel: 'View trace in Tempo'
+    - name: Tempo
+      type: tempo
+      access: proxy
+      uid: tempo
+      url: http://tempo.monitoring.svc:3200
+      jsonData:
+        # From a span, jump to that exact request's logs in Loki (filtered by
+        # trace id). The reverse of the Loki derived field above.
+        tracesToLogsV2:
+          datasourceUid: loki
+          filterByTraceID: true
+          spanStartTimeShift: '-1h'
+          spanEndTimeShift: '1h'
+        # Draw the request as a service-to-service node graph from the span
+        # tree — answers "one request touched how many services" visually.
+        nodeGraph:
+          enabled: true
 
   # Sidecar for auto-loading dashboards from ConfigMaps
   sidecar:

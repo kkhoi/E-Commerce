@@ -1,0 +1,59 @@
+# =============================================================================
+# Grafana Tempo Helm Values (monolithic / single-binary mode)
+# Distributed tracing backend for Online Boutique
+# Chart: grafana-community/tempo  (formerly grafana/tempo)
+# =============================================================================
+# Receives OpenTelemetry traces over OTLP and lets Grafana render per-request
+# service maps + span waterfalls ("1 request touched how many services").
+#
+# Services push traces here via:
+#   ENABLE_TRACING=1
+#   COLLECTOR_SERVICE_ADDR=tempo.monitoring.svc.cluster.local:4317
+#
+# The chart's DEFAULT values already enable the OTLP receiver on
+# 0.0.0.0:4317 (gRPC) and 0.0.0.0:4318 (HTTP) and expose them on the
+# ClusterIP Service, so we intentionally do NOT override `tempo.receivers`
+# (the port helpers unconditionally reference the jaeger receiver keys, so
+# trimming them would break template rendering). We only tune the parts we
+# care about below.
+# =============================================================================
+
+# Single replica is plenty for a dev/demo cluster.
+replicas: 1
+
+tempo:
+  # Disable phone-home usage analytics.
+  reportingEnabled: false
+
+  # Query + OTLP-receiver API is served on this HTTP port (Grafana datasource
+  # points at tempo.monitoring.svc:3200). This is the chart default, pinned
+  # here for clarity.
+  server:
+    http_listen_port: 3200
+
+  # Local block storage (WAL + blocks on the pod's volume). With persistence
+  # disabled below this is an emptyDir, so traces are lost on pod restart —
+  # acceptable for dev, matches the no-PVC pattern used by Prometheus/Loki here.
+  storage:
+    trace:
+      backend: local
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+# Internal-only. Services and Grafana reach Tempo cluster-internally; there is
+# no reason to expose the trace ingest endpoint to the internet.
+service:
+  type: ClusterIP
+
+# No persistent volume (EBS CSI driver is not installed on this cluster — same
+# as the Prometheus/Loki/Grafana setup). Enable once a StorageClass exists.
+persistence:
+  enabled: false
+  # size: 10Gi
+  # storageClassName: gp2
