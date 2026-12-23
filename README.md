@@ -22,7 +22,7 @@ This personal project demonstrates how to deploy a microservices-based e-commerc
 | [monitoring/](monitoring/) | Helm values + extra manifests (alerts, dashboards, ServiceMonitors); installed by [monitoring/deploy.sh](monitoring/deploy.sh) or `Jenkinsfile.monitoring` |
 | [jenkins/](jenkins/) | Custom Jenkins controller image + agent provisioning script |
 | `Jenkinsfile*` | Pipeline definitions — one file per workflow (see below) |
-| `docker-compose*.yml` | Local Docker Compose for the app (`docker-compose.yml`) and for running the Jenkins controller (`docker-compose.jenkins.yml`) |
+| `local/` | Local Docker Compose for the app (`local/docker-compose.yml`) and for running the Jenkins controller (`local/docker-compose.jenkins.yml`) |
 
 ## 🔁 End-to-End Flow
 
@@ -236,9 +236,9 @@ Query logs in Grafana:
 
 ## 🧪 Local Development
 
-[docker-compose.yml](docker-compose.yml) lets you spin up the full Online Boutique stack locally (you need to build the service images first — they reference bare image names like `frontend`, `cartservice`, etc.). Open the frontend on `http://localhost:8000`.
+[local/docker-compose.yml](local/docker-compose.yml) lets you spin up the full Online Boutique stack locally (you need to build the service images first — they reference bare image names like `frontend`, `cartservice`, etc.). Open the frontend on `http://localhost:8000`.
 
-[docker-compose.jenkins.yml](docker-compose.jenkins.yml) builds and runs the custom Jenkins controller image from [jenkins/](jenkins/) (controller on `:8080`, agent JNLP on `:50000`).
+[local/docker-compose.jenkins.yml](local/docker-compose.jenkins.yml) builds and runs the custom Jenkins controller image from [jenkins/](jenkins/) (controller on `:8080`, agent JNLP on `:50000`).
 
 ## ⚠️ Known Gaps / Roadmap
 

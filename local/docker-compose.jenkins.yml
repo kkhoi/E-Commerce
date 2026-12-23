@@ -1,7 +1,7 @@
 services:
   jenkins:
     build:
-      context: ./jenkins
+      context: ../jenkins
     container_name: shoppingapp-jenkins
     restart: unless-stopped
     ports:
