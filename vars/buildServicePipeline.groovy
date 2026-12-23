@@ -6,7 +6,7 @@ def call(Map config = [:]) {
     String kanikoImage = config.kanikoImage ?: 'gcr.io/kaniko-project/executor:debug'
     String dockerCredentialsId = config.dockerCredentialsId ?: 'docker-cred'
     String gitCredentialsId = config.gitCredentialsId ?: 'github-dxc'
-    String gitRepo = config.gitRepo ?: 'https://github.dxc.com/knguyen308/E-Commerce.git'
+    String gitRepo = config.gitRepo ?: 'https://github.com/kkhoi/E-Commerce.git'
     String manifestPath = config.manifestPath ?: 'kustomize/base/kustomization.yml'
     int pushRetryCount = (config.pushRetryCount ?: 3) as int
 

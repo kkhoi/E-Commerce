@@ -43,11 +43,11 @@ The per-service branches (`frontend`, `adservice`, `cartservice`, etc.) now use 
 - Docker, AWS CLI, kubectl, helm
 - Jenkins controller + agent (label `agent3`) running on EC2 with an **attached IAM role (instance profile)** permitting `eks:DescribeCluster` + `sts:GetCallerIdentity` (no static keys), plus `kubectl`, `terraform`, `helm` installed
 - Jenkins credentials configured:
-  - `github-dxc` — username/password (or PAT) for the GitHub Enterprise repo (used by `Jenkinsfile.argocd`)
+  - `github-dxc` — username/password (or PAT) for the `github.com/kkhoi/E-Commerce` repo (used by `Jenkinsfile.argocd`)
 - Jenkins Global Shared Library configured:
   - Name: `e-commerce-shared`
   - Default version: `main`
-  - Source: this same repository (`https://github.dxc.com/knguyen308/E-Commerce.git`)
+  - Source: this same repository (`https://github.com/kkhoi/E-Commerce.git`)
 - An S3 bucket for Terraform remote state (referenced by the backend `.hcl` files)
 
 Service branches call the library with a minimal wrapper like this:
@@ -113,7 +113,7 @@ ArgoCD continuously syncs the manifests in [kustomize/base/](kustomize/base/) fr
 1. Create a Jenkins pipeline job with script path: [Jenkinsfile.argocd](Jenkinsfile.argocd)
 2. Build with parameter `ACTION = install`
 
-The pipeline installs ArgoCD (`stable` manifests), patches `argocd-server` to `LoadBalancer`, creates the `webapps-dev` namespace, registers the GitHub Enterprise repo credential (`github-dxc`), and applies `argocd/application.yaml`.
+The pipeline installs ArgoCD (`stable` manifests), patches `argocd-server` to `LoadBalancer`, creates the `webapps-dev` namespace, registers the GitHub repo credential (`github-dxc`), and applies `argocd/application.yaml`.
 
 ### Current ArgoCD configuration
 
