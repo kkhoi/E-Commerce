@@ -131,7 +131,12 @@ spec:
 
         post {
             always {
-                deleteDir()
+                script {
+                    // No workspace means the pod agent never started; deleteDir would only mask the real error
+                    if (env.WORKSPACE) {
+                        deleteDir()
+                    }
+                }
             }
         }
     }
