@@ -2,8 +2,7 @@ def call(Map config = [:]) {
     String serviceName = required(config, 'serviceName')
     String imageName = config.imageName ?: "khoi2010/${serviceName}"
     String buildContext = required(config, 'buildContext')
-    String kubernetesCloud = config.kubernetesCloud ?: 'shoppingapp-build'
-    String kanikoImage = config.kanikoImage ?: 'gcr.io/kaniko-project/executor:debug'
+    String agentLabel = config.agentLabel ?: 'agent3'
     String dockerCredentialsId = config.dockerCredentialsId ?: 'docker-cred'
     String gitCredentialsId = config.gitCredentialsId ?: 'github-dxc'
     String gitRepo = config.gitRepo ?: 'https://github.com/kkhoi/E-Commerce.git'
@@ -12,28 +11,7 @@ def call(Map config = [:]) {
 
     pipeline {
         agent {
-            kubernetes {
-                cloud kubernetesCloud
-                defaultContainer 'jnlp'
-                idleMinutes 1
-                yaml """
-apiVersion: v1
-kind: Pod
-spec:
-  containers:
-    - name: kaniko
-      image: ${kanikoImage}
-      command: ["sleep"]
-      args: ["9999999"]
-      resources:
-        requests:
-          cpu: "500m"
-          memory: "512Mi"
-        limits:
-          cpu: "1500m"
-          memory: "2Gi"
-"""
-            }
+            label agentLabel
         }
 
         options {
@@ -52,27 +30,18 @@ spec:
         }
 
         stages {
-            stage('Build & Push Image (Kaniko)') {
+            stage('Build & Push Image') {
                 steps {
                     withCredentials([usernamePassword(credentialsId: dockerCredentialsId, usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                        script {
-                            String auth = "${DOCKER_USER}:${DOCKER_PASS}".bytes.encodeBase64().toString()
-                            String configJson = groovy.json.JsonOutput.toJson([
-                                auths: ['https://index.docker.io/v1/': [auth: auth]]
-                            ])
-                            writeFile file: 'kaniko-config.json', text: configJson
-                        }
-                    }
-                    container('kaniko') {
-                        sh '''#!/busybox/sh
-                            set -eu
-                            mkdir -p /kaniko/.docker
-                            cp kaniko-config.json /kaniko/.docker/config.json
-                            /kaniko/executor \
-                                --context "dir://$(pwd)/${BUILD_CONTEXT}" \
-                                --destination "${IMAGE_NAME}:${BUILD_NUMBER}" \
-                                --destination "${IMAGE_NAME}:latest" \
-                                --cache=true
+                        sh '''#!/bin/bash
+                            set -euo pipefail
+                            trap 'docker logout || true' EXIT
+
+                            echo "${DOCKER_PASS}" | docker login -u "${DOCKER_USER}" --password-stdin
+                            docker build -t "${IMAGE_NAME}:${BUILD_NUMBER}" -t "${IMAGE_NAME}:latest" "${BUILD_CONTEXT}"
+                            docker push "${IMAGE_NAME}:${BUILD_NUMBER}"
+                            docker push "${IMAGE_NAME}:latest"
+                            docker image rm "${IMAGE_NAME}:${BUILD_NUMBER}" "${IMAGE_NAME}:latest" || true
                         '''
                     }
                 }
