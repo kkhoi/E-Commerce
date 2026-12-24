@@ -153,6 +153,45 @@ terraform apply -input=false tfplan
                 }
             }
         }
+
+        stage('Install Cluster Autoscaler') {
+            when {
+                expression { params.TF_ACTION == 'apply' }
+            }
+            steps {
+                dir(params.TF_DIR) {
+                    sh '''#!/bin/bash
+set -euo pipefail
+
+ROLE_ARN="$(terraform output -raw cluster_autoscaler_role_arn 2>/dev/null || true)"
+if [ -z "${ROLE_ARN}" ] || [ "${ROLE_ARN}" = "null" ]; then
+  echo "enable_cluster_autoscaler is false - skipping Cluster Autoscaler"
+  exit 0
+fi
+
+CLUSTER_NAME="$(terraform output -raw cluster_id)"
+aws eks update-kubeconfig --name "${CLUSTER_NAME}" --region "${AWS_DEFAULT_REGION}"
+
+helm repo add autoscaler https://kubernetes.github.io/autoscaler 2>/dev/null || true
+helm repo update autoscaler
+
+# Set CA_IMAGE_TAG (e.g. v1.34.0) if the chart's default image does not match the cluster's Kubernetes minor version
+helm upgrade --install cluster-autoscaler autoscaler/cluster-autoscaler \
+    --namespace kube-system \
+    --set autoDiscovery.clusterName="${CLUSTER_NAME}" \
+    --set awsRegion="${AWS_DEFAULT_REGION}" \
+    --set rbac.serviceAccount.name=cluster-autoscaler \
+    --set "rbac.serviceAccount.annotations.eks\.amazonaws\.com/role-arn=${ROLE_ARN}" \
+    --set extraArgs.balance-similar-node-groups=true \
+    --set extraArgs.scale-down-unneeded-time=10m \
+    ${CA_IMAGE_TAG:+--set image.tag="${CA_IMAGE_TAG}"} \
+    --timeout 5m --wait
+
+kubectl -n kube-system get deployment -l app.kubernetes.io/name=aws-cluster-autoscaler
+'''
+                }
+            }
+        }
     }
 
     post {

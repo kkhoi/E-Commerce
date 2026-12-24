@@ -65,7 +65,7 @@ variable "capacity_type" {
 }
 
 variable "enable_cluster_autoscaler" {
-  description = "Create the OIDC provider + IRSA role Cluster Autoscaler needs (for scale-to-zero build clusters)"
+  description = "Create the OIDC provider + IRSA role + ASG tags Cluster Autoscaler needs (the EKS-cluster Jenkins pipeline then installs it)"
   type        = bool
   default     = false
 }

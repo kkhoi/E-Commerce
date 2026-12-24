@@ -185,6 +185,8 @@ resource "aws_eks_node_group" "eks_node_group" {
 
   lifecycle {
     create_before_destroy = true
+    # Cluster Autoscaler changes desired_size at runtime; don't let terraform reset it.
+    ignore_changes = [scaling_config[0].desired_size]
   }
 
   depends_on = [
