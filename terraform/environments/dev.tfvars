@@ -7,7 +7,7 @@ node_group_name = "shoppingapp-dev-ng"
 # t2.micro only allows 4 pods/node (ENI IP limit) and 1 vCPU/1GB — far too small
 # for the ~12-service Online Boutique. t3.medium gives 17 pods/node (insufficient for
 # ArgoCD + 11 services + monitoring). t3.large gives 61 pods/node with 2 vCPU, 8GB.
-instance_types  = ["t3.large"]
+instance_types  = ["t3.xlarge"]
 
 node_desired_size = 2
 node_max_size     = 3
