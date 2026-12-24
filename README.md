@@ -43,7 +43,7 @@ The per-service branches (`frontend`, `adservice`, `cartservice`, etc.) now use 
 - Docker, AWS CLI, kubectl, helm
 - Jenkins controller + agent (label `agent3`) running on EC2 with an **attached IAM role (instance profile)** permitting `eks:DescribeCluster` + `sts:GetCallerIdentity` (no static keys), plus `kubectl`, `terraform`, `helm` installed
 - Jenkins credentials configured:
-  - `github-dxc` — username/password (or PAT) for the `github.com/kkhoi/E-Commerce` repo (used by `Jenkinsfile.argocd`)
+  - `github-person` — username/password (or PAT) for the `github.com/kkhoi/E-Commerce` repo (used by `Jenkinsfile.argocd`)
 - Jenkins Global Shared Library configured:
   - Name: `e-commerce-shared`
   - Default version: `main`
@@ -113,7 +113,7 @@ ArgoCD continuously syncs the manifests in [kustomize/base/](kustomize/base/) fr
 1. Create a Jenkins pipeline job with script path: [Jenkinsfile.argocd](Jenkinsfile.argocd)
 2. Build with parameter `ACTION = install`
 
-The pipeline installs ArgoCD (`stable` manifests), patches `argocd-server` to `LoadBalancer`, creates the `webapps-dev` namespace, registers the GitHub repo credential (`github-dxc`), and applies `argocd/application.yaml`.
+The pipeline installs ArgoCD (`stable` manifests), patches `argocd-server` to `LoadBalancer`, creates the `webapps-dev` namespace, registers the GitHub repo credential (`github-person`), and applies `argocd/application.yaml`.
 
 ### Current ArgoCD configuration
 
@@ -319,7 +319,7 @@ The same alerts delivered to Slack (`#monitoring`) via the AlertManager Slack re
 | `diagnose` (default) | Claude reads the log, runs **read-only** `kubectl`/`aws eks describe` checks, prints a report |
 | `propose` | + edits config (tfvars / kustomize / helm values only) and opens a **Pull Request**; never touches `main` |
 | `approve` | + waits for a click in Jenkins (60 min), merges the PR, reruns the jobs |
-| `auto` | Like `approve`, but skips the click when `resources/ai-agent/policy.sh` rates the change low-risk (tfvars only, node counts <= 4, `t3.*` types). Anything else still asks |
+| `auto` | Like `approve`, but skips the click when `resources/ai-agent/policy.sh` rates the change low-risk (tfvars only, node counts <= 3, `t3.medium`/`t3.large` only). Anything else still asks |
 
 Guardrails: edits outside the allowlist are reverted; at most 20 changed lines; `AI_ATTEMPT` stops reruns after 2 attempts; the model cannot read Secrets or run write commands; build logs are redacted before they reach the model.
 

@@ -112,7 +112,7 @@ pipeline {
             }
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'github-dxc',
+                    credentialsId: 'github-person',
                     usernameVariable: 'GIT_USERNAME',
                     passwordVariable: 'GIT_TOKEN'
                 )]) {
@@ -124,7 +124,7 @@ pipeline {
 apiVersion: v1
 kind: Secret
 metadata:
-  name: repo-github-dxc
+  name: repo-github-person
   namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: repository

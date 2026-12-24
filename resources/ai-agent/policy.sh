@@ -11,7 +11,7 @@ set -uo pipefail
 ALLOWED_RE='^(terraform/environments/[^/]+\.tfvars|kustomize/base/[^/]+\.ya?ml|monitoring/helm-values/[^/]+\.ya?ml)$'
 AUTO_FILE_RE='^terraform/environments/[^/]+\.tfvars$'
 MAX_DIFF_LINES="${AI_MAX_DIFF_LINES:-20}"
-MAX_NODES="${AI_MAX_NODES:-4}"
+MAX_NODES="${AI_MAX_NODES:-3}"
 
 tracked="$(git diff --name-only)"
 untracked="$(git ls-files --others --exclude-standard)"
@@ -32,7 +32,8 @@ while IFS= read -r f; do
     [[ "${f}" =~ ${AUTO_FILE_RE} ]] || { echo "RESULT=human"; echo "${f} is not a tfvars file"; exit 0; }
 done <<< "${tracked}"
 
-# Auto-eligible only if every added line is a bounded node size/count or an allowed instance type.
+# Auto-eligible only if every added line is a bounded node size/count or an allowed instance type
+# (t3.medium/t3.large; anything bigger, e.g. t3.xlarge, always needs a human).
 added="$(git diff -U0 | grep -E '^\+[^+]' | sed 's/^+//')"
 while IFS= read -r line; do
     line="${line%$'\r'}"
@@ -41,7 +42,7 @@ while IFS= read -r line; do
         if [[ "${BASH_REMATCH[2]}" -gt "${MAX_NODES}" ]]; then
             echo "RESULT=human"; echo "${BASH_REMATCH[1]}=${BASH_REMATCH[2]} exceeds the auto limit of ${MAX_NODES}"; exit 0
         fi
-    elif [[ "${line}" =~ ^[[:space:]]*instance_types[[:space:]]*=[[:space:]]*\[\"t3\.(medium|large|xlarge)\"\][[:space:]]*(#.*)?$ ]]; then
+    elif [[ "${line}" =~ ^[[:space:]]*instance_types[[:space:]]*=[[:space:]]*\[\"t3\.(medium|large)\"\][[:space:]]*(#.*)?$ ]]; then
         :
     else
         echo "RESULT=human"; echo "unrecognised change: ${line}"; exit 0
