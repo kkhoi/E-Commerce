@@ -1,9 +1,17 @@
+@Library('e-commerce-shared@main') _
+
 pipeline {
     agent {
         label 'agent3'
     }
 
     parameters {
+        choice(
+            name: 'AI_MODE',
+            choices: ['diagnose', 'off', 'propose', 'approve', 'auto'],
+            description: 'AI failure agent on build failure: diagnose = report only; propose = also open a fix PR; approve = merge after a click here and rerun; auto = merge low-risk fixes without a click'
+        )
+        string(name: 'AI_ATTEMPT', defaultValue: '0', description: 'Set by the AI agent on automatic reruns; leave as 0')
         string(name: 'CLUSTER_NAME', defaultValue: 'shoppingapp-dev', description: 'EKS cluster name')
         string(name: 'AWS_REGION',   defaultValue: 'ap-southeast-1',   description: 'AWS region')
         string(name: 'NAMESPACE',    defaultValue: 'webapps-dev',      description: 'Target namespace for the app')
@@ -56,9 +64,9 @@ pipeline {
     }
 
     post {
-        // failure {
-            // sh 'bash jenkins/ai-analyze.sh diag.txt "Deploy to ${CLUSTER_NAME}/${NAMESPACE}" || true'
-        // }
+        failure {
+            aiFailureAgent(context: "Deploy to ${params.CLUSTER_NAME}/${params.NAMESPACE}")
+        }
         cleanup {
             sh 'rm -f diag.txt'
         }

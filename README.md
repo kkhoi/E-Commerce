@@ -309,3 +309,18 @@ The same alerts delivered to Slack (`#monitoring`) via the AlertManager Slack re
 
 ![Alert notifications in Slack](/images/alert_notification.png)
 
+## AI failure agent (optional)
+
+`vars/aiFailureAgent.groovy` runs from `post { failure }` of the `main`-branch pipelines (`Jenkinsfile`, `Jenkinsfile.argocd`, `Jenkinsfile.monitoring`, `Jenkinsfile.terraform.dev`). Choose the autonomy with the `AI_MODE` build parameter:
+
+| `AI_MODE` | What happens on failure |
+|-----------|-------------------------|
+| `off` | Nothing |
+| `diagnose` (default) | Claude reads the log, runs **read-only** `kubectl`/`aws eks describe` checks, prints a report |
+| `propose` | + edits config (tfvars / kustomize / helm values only) and opens a **Pull Request**; never touches `main` |
+| `approve` | + waits for a click in Jenkins (60 min), merges the PR, reruns the jobs |
+| `auto` | Like `approve`, but skips the click when `resources/ai-agent/policy.sh` rates the change low-risk (tfvars only, node counts <= 4, `t3.*` types). Anything else still asks |
+
+Guardrails: edits outside the allowlist are reverted; at most 20 changed lines; `AI_ATTEMPT` stops reruns after 2 attempts; the model cannot read Secrets or run write commands; build logs are redacted before they reach the model.
+
+Setup on the agent: `INSTALL_CLAUDE_CLI=true ./jenkins/setup_jenkins_agent.sh` (installs the `claude` CLI; `jq` and `curl` are already installed), Bedrock access through the instance profile (`bedrock:InvokeModel*`), and the `github-person` credential (PAT with `repo` scope). Optional environment on the controller: `AI_ALLOWED_JOBS` (comma-separated job names the agent may rerun first, e.g. the terraform job before the ArgoCD job), `CI_AI_MODEL` (Bedrock inference profile ID), `AI_KUBECONFIG` (a view-only kubeconfig for the agent's investigation).

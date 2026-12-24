@@ -1,3 +1,5 @@
+@Library('e-commerce-shared@main') _
+
 pipeline {
     agent {
         label 'agent3'
@@ -10,6 +12,12 @@ pipeline {
     }
 
     parameters {
+        choice(
+            name: 'AI_MODE',
+            choices: ['diagnose', 'off', 'propose', 'approve', 'auto'],
+            description: 'AI failure agent on build failure: diagnose = report only; propose = also open a fix PR; approve = merge after a click here and rerun; auto = merge low-risk fixes without a click'
+        )
+        string(name: 'AI_ATTEMPT', defaultValue: '0', description: 'Set by the AI agent on automatic reruns; leave as 0')
         choice(
             name: 'ACTION',
             choices: ['install', 'uninstall'],
@@ -65,10 +73,20 @@ pipeline {
                     kubectl apply -n argocd --server-side --force-conflicts \
                         -f https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml
 
-                    echo "Waiting for ArgoCD server to be ready..."
-                    kubectl rollout status deployment/argocd-server -n argocd --timeout=300s
-                    kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=300s
-                    kubectl rollout status deployment/argocd-applicationset-controller -n argocd --timeout=300s
+                    echo "Waiting for ArgoCD to be ready..."
+                    for d in argocd-redis argocd-repo-server argocd-server argocd-applicationset-controller; do
+                        if ! kubectl rollout status deployment/${d} -n argocd --timeout=300s; then
+                            echo "Rollout of ${d} failed. Collecting diagnostics..."
+                            kubectl get pods -n argocd -o wide || true
+                            kubectl describe deployment/${d} -n argocd || true
+                            kubectl describe pods -n argocd -l app.kubernetes.io/name=${d} || true
+                            kubectl logs -n argocd -l app.kubernetes.io/name=${d} --tail=100 --all-containers || true
+                            kubectl get events -n argocd --sort-by=.lastTimestamp | tail -30 || true
+                            kubectl get nodes -o wide || true
+                            kubectl describe nodes | grep -A8 "Allocated resources" || true
+                            exit 1
+                        fi
+                    done
                 '''
             }
         }
@@ -188,6 +206,7 @@ Get initial admin password:
         }
         failure {
             echo "ArgoCD ${params.ACTION} failed. Check logs above."
+            aiFailureAgent(context: "ArgoCD ${params.ACTION} on ${params.CLUSTER_NAME}")
         }
     }
 }
