@@ -21,3 +21,6 @@ Thumbs.db
 *.token
 *.secret
 .secrets/
+
+# Local-only compose files / scratch (not used by CI/CD)
+local/

@@ -2,6 +2,6 @@ configuration-as-code
 credentials-binding
 git
 github
-kubernetes
+github-branch-source
 pipeline-stage-view
 workflow-aggregator
