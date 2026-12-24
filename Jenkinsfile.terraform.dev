@@ -181,11 +181,15 @@ helm upgrade --install cluster-autoscaler autoscaler/cluster-autoscaler \
     --set autoDiscovery.clusterName="${CLUSTER_NAME}" \
     --set awsRegion="${AWS_DEFAULT_REGION}" \
     --set rbac.serviceAccount.name=cluster-autoscaler \
-    --set "rbac.serviceAccount.annotations.eks\.amazonaws\.com/role-arn=${ROLE_ARN}" \
     --set extraArgs.balance-similar-node-groups=true \
     --set extraArgs.scale-down-unneeded-time=10m \
     ${CA_IMAGE_TAG:+--set image.tag="${CA_IMAGE_TAG}"} \
-    --timeout 5m --wait
+    --timeout 5m --wait -f - <<EOF
+rbac:
+  serviceAccount:
+    annotations:
+      eks.amazonaws.com/role-arn: ${ROLE_ARN}
+EOF
 
 kubectl -n kube-system get deployment -l app.kubernetes.io/name=aws-cluster-autoscaler
 '''
