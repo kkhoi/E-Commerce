@@ -28,7 +28,7 @@ images:
 - name: khoi2010/currencyservice
   newTag: "2"
 - name: khoi2010/emailservice
-  newTag: "3"
+  newTag: "5"
 - name: khoi2010/frontend
   newTag: "8"
 - name: khoi2010/loadgenerator
