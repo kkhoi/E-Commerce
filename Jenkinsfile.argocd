@@ -206,7 +206,11 @@ Get initial admin password:
         }
         failure {
             echo "ArgoCD ${params.ACTION} failed. Check logs above."
-            aiFailureAgent(context: "ArgoCD ${params.ACTION} on ${params.CLUSTER_NAME}")
+            aiFailureAgent(
+                context: "ArgoCD ${params.ACTION} on ${params.CLUSTER_NAME}",
+                allowedJobs: 'EKS-cluster',
+                jobHints: "Job 'EKS-cluster' runs terraform apply for the shoppingapp-dev EKS cluster (node group size / instance type) using terraform/environments/dev.tfvars."
+            )
         }
     }
 }

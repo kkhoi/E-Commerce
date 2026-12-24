@@ -199,7 +199,11 @@ pipeline {
         }
         failure {
             echo "Monitoring ${params.ACTION} failed. Check logs above."
-            aiFailureAgent(context: "Monitoring ${params.ACTION} on ${params.CLUSTER_NAME}")
+            aiFailureAgent(
+                context: "Monitoring ${params.ACTION} on ${params.CLUSTER_NAME}",
+                allowedJobs: 'EKS-cluster',
+                jobHints: "Job 'EKS-cluster' runs terraform apply for the shoppingapp-dev EKS cluster (node group size / instance type) using terraform/environments/dev.tfvars."
+            )
         }
     }
 }

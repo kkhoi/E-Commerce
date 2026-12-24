@@ -65,7 +65,11 @@ pipeline {
 
     post {
         failure {
-            aiFailureAgent(context: "Deploy to ${params.CLUSTER_NAME}/${params.NAMESPACE}")
+            aiFailureAgent(
+                context: "Deploy to ${params.CLUSTER_NAME}/${params.NAMESPACE}",
+                allowedJobs: 'EKS-cluster',
+                jobHints: "Job 'EKS-cluster' runs terraform apply for the shoppingapp-dev EKS cluster (node group size / instance type) using terraform/environments/dev.tfvars."
+            )
         }
         cleanup {
             sh 'rm -f diag.txt'

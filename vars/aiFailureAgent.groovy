@@ -10,7 +10,8 @@
 // AI_ATTEMPT (string param, default 0) is incremented on every automatic rerun; at maxAttempts the
 // agent drops back to diagnose-only so a bad fix can never loop.
 //
-// Jobs the agent may rerun besides the failed one: env.AI_ALLOWED_JOBS (comma separated job names).
+// Jobs the agent may rerun besides the failed one: env.AI_ALLOWED_JOBS or cfg.allowedJobs (comma separated job
+// names, in run order) with optional cfg.jobHints / env.AI_JOB_HINTS describing them to the model.
 // Agent needs: claude CLI, jq, curl, git; Bedrock access (or ANTHROPIC_API_KEY); a PAT credential.
 def call(Map cfg = [:]) {
     String mode = (cfg.mode ?: params.AI_MODE ?: 'off').toString()
@@ -32,7 +33,9 @@ def call(Map cfg = [:]) {
         ['diagnose.sh', 'policy.sh', 'pr.sh'].each { writeFile file: "${dir}/${it}", text: libraryResource("ai-agent/${it}") }
         writeFile file: "${dir}/build.log", text: tailLog(currentBuild, 500)
 
-        withEnv(["CLAUDE_CODE_USE_BEDROCK=${env.ANTHROPIC_API_KEY ? '0' : '1'}", "AWS_REGION=${region}", "CI_AI_MODEL=${model}", "GIT_REPO=${gitRepo}"]) {
+        String jobHints = (cfg.jobHints ?: env.AI_JOB_HINTS ?: '').toString()
+        withEnv(["CLAUDE_CODE_USE_BEDROCK=${env.ANTHROPIC_API_KEY ? '0' : '1'}", "AWS_REGION=${region}", "CI_AI_MODEL=${model}", "GIT_REPO=${gitRepo}",
+                 "AI_ALLOWED_JOBS=${allowedJobs.join(',')}", "AI_JOB_HINTS=${jobHints}"]) {
             withCredentials([
                 gitUsernamePassword(credentialsId: gitCredentialsId),
                 usernamePassword(credentialsId: gitCredentialsId, usernameVariable: 'GH_USER', passwordVariable: 'GH_TOKEN')
