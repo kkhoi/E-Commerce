@@ -9,6 +9,6 @@ node_group_name = "shoppingapp-dev-ng"
 # ArgoCD + 11 services + monitoring). t3.large gives 61 pods/node with 2 vCPU, 8GB.
 instance_types  = ["t3.xlarge"]
 
-node_desired_size = 2
-node_max_size     = 3
+node_desired_size = 3
+node_max_size     = 4
 node_min_size     = 1
